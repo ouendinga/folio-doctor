@@ -81,17 +81,21 @@ export async function POST(req: NextRequest) {
       overallScore,
     };
 
-    // Save report to disk inside src/data/reports
-    const reportsDir = path.join(process.cwd(), 'src', 'data', 'reports');
-    if (!fs.existsSync(reportsDir)) {
-      fs.mkdirSync(reportsDir, { recursive: true });
+    // Save report to disk inside src/data/reports (optional/best-effort)
+    try {
+      const reportsDir = path.join(process.cwd(), 'src', 'data', 'reports');
+      if (!fs.existsSync(reportsDir)) {
+        fs.mkdirSync(reportsDir, { recursive: true });
+      }
+      
+      fs.writeFileSync(
+        path.join(reportsDir, `${id}.json`),
+        JSON.stringify(report, null, 2),
+        'utf-8'
+      );
+    } catch (fsError) {
+      console.warn('[FolioDoctor] No se pudo guardar el reporte en disco:', fsError);
     }
-    
-    fs.writeFileSync(
-      path.join(reportsDir, `${id}.json`),
-      JSON.stringify(report, null, 2),
-      'utf-8'
-    );
 
     console.log(`[FolioDoctor] Auditoría completada con éxito. ID: ${id}, Puntuación: ${overallScore}`);
 

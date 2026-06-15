@@ -203,7 +203,13 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
   } catch (error) {
     console.error('Scraper error:', error);
   } finally {
-    await browser.close();
+    if (browser) {
+      try {
+        await browser.close();
+      } catch (closeError) {
+        console.error('Error closing browser:', closeError);
+      }
+    }
   }
 
   return {
