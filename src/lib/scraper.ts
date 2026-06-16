@@ -1,4 +1,3 @@
-import { chromium } from 'playwright';
 import { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult } from './types';
 
 export interface ScraperResult {
@@ -13,6 +12,21 @@ export interface ScraperResult {
 }
 
 export async function runScraper(targetUrl: string): Promise<ScraperResult> {
+  let playwright;
+  try {
+    playwright = await import('playwright');
+  } catch (importError) {
+    console.warn('[FolioDoctor] Playwright no está disponible en este entorno, usando modo degradado (PageSpeed + IA):', importError);
+    return {
+      links: [],
+      buttons: [],
+      consoleErrors: [],
+      pageText: '',
+      screenshots: {}
+    };
+  }
+
+  const { chromium } = playwright;
   const oldPreload = process.env.LD_PRELOAD;
   const oldLibraryPath = process.env.LD_LIBRARY_PATH;
   if (oldPreload) delete process.env.LD_PRELOAD;
@@ -113,6 +127,17 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
         return { url: resolvedUrl, text, status: 'Protocolo', ok: true, type: linkType };
       }
 
+      // LinkedIn is heavily rate-limited and blocks standard scrapers (HTTP 999). Bypass external fetch checks.
+      if (resolvedUrl.includes('linkedin.com')) {
+        return {
+          url: resolvedUrl,
+          text,
+          status: 999,
+          ok: true,
+          type: linkType
+        };
+      }
+
       try {
         const response = await fetch(resolvedUrl, {
           method: 'GET',
@@ -123,7 +148,7 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
           url: resolvedUrl,
           text,
           status: response.status,
-          ok: response.ok || (response.status >= 200 && response.status < 400),
+          ok: response.ok || (response.status >= 200 && response.status < 400) || response.status === 999,
           type: linkType
         };
       } catch (e: any) {
@@ -155,15 +180,21 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
         let hasHover = false;
         let isClickableAreaOk = true;
 
-        if (!boundingBox) {
-          issues.push('Botón no visible o sin área de visualización.');
+        if (!boundingBox || boundingBox.width === 0 || boundingBox.height === 0 || !await btn.isVisible()) {
+          // Skip invisible/hidden buttons (such as in closed panels) to avoid false positives
+          continue;
+        }
+
+        // Skip buttons that are completely offscreen (e.g. translated panels) to avoid false positives
+        const isOffscreen = boundingBox.x >= 1280 || boundingBox.y >= 800 || (boundingBox.x + boundingBox.width) <= 0 || (boundingBox.y + boundingBox.height) <= 0;
+        if (isOffscreen) {
+          continue;
+        }
+        
+        // Mobile accessibility recommends at least 44x44px target sizes
+        if (boundingBox.width < 44 || boundingBox.height < 44) {
+          issues.push(`Área táctil muy pequeña (${Math.round(boundingBox.width)}x${Math.round(boundingBox.height)}px). El estándar es mínimo 44x44px.`);
           isClickableAreaOk = false;
-        } else {
-          // Mobile accessibility recommends at least 44x44px target sizes
-          if (boundingBox.width < 44 || boundingBox.height < 44) {
-            issues.push(`Área táctil muy pequeña (${Math.round(boundingBox.width)}x${Math.round(boundingBox.height)}px). El estándar es mínimo 44x44px.`);
-            isClickableAreaOk = false;
-          }
         }
 
         // Test Hover transition
