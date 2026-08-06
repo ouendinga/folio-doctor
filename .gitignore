@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Informes generados en ejecución: son artefactos, no código. Y este repo es
+# público: cuando alguien analice su web desde foliodoctor, su URL acabaría aquí.
+src/data/reports/
