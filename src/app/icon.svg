@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FolioDoctor">
+  <!-- Estetoscopio, el mismo icono que lleva la cabecera de la web, con los
+       colores de la marca. Deliberadamente basto: a 16 px, que es donde vive un
+       favicon, el detalle fino se convierte en manchas. Por eso la campana es
+       maciza y no un aro, va separada del tubo y solo quedan cuatro formas. -->
+  <rect width="64" height="64" rx="13" fill="#060913"/>
+  <path d="M17 13v9a15 15 0 0 0 30 0v-9"
+        fill="none" stroke="#00F2FE" stroke-width="7.5" stroke-linecap="round"/>
+  <circle cx="17" cy="12" r="5.5" fill="#4FACFE"/>
+  <circle cx="47" cy="12" r="5.5" fill="#4FACFE"/>
+  <circle cx="32" cy="50" r="11" fill="#00F2FE"/>
+</svg>
