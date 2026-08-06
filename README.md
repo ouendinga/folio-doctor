@@ -1,85 +1,98 @@
-# 🩺 FolioDoctor
+# FolioDoctor
 
-> **Evaluador y Diagnóstico Clínico para Portafolios de Desarrolladores y Diseñadores.**
+**Abre tu portafolio en un navegador de verdad, lo usa, y te dice qué arreglar primero.**
 
-**FolioDoctor** es una herramienta automatizada con temática de clínica médica diseñada para auditar, puntuar y diagnosticar la salud de portafolios web profesionales. 
+### → Funcionando, sin instalar nada: **[foliodoctor.alvarosolis.dev](https://foliodoctor.alvarosolis.dev)**
 
-En lugar de simples métricas estáticas, FolioDoctor realiza pruebas dinámicas de comportamiento y utiliza Inteligencia Artificial para prescribir una **"Receta Médica"** accionable que maximice la conversión de visitas en oportunidades de contratación.
+Un portafolio no se juega su suerte en el Lighthouse. Se la juega en los diez
+segundos que dura la primera visita: si se entiende a qué te dedicas, si el
+botón de contacto se puede pulsar con el pulgar, si el enlace al proyecto del
+que estás orgulloso sigue vivo.
 
-💻 **Prueba la aplicación en vivo**: [foliodoctor.alvarosolis.dev](https://foliodoctor.alvarosolis.dev)
+Nada de eso lo mide una métrica estática. Hay que abrir la página y probarla,
+que es lo que hace esto: levanta Chromium, recorre el sitio, pulsa cosas y
+devuelve una lista de lo que falla ordenada por lo que te cuesta oportunidades.
 
----
+La metáfora médica no es decorativa: el informe separa lo que hay que operar
+hoy de lo que puede esperar a la próxima revisión.
 
-## 📸 Capturas Clínicas de la Aplicación
+## Qué comprueba
 
-### 1. Panel de Ingreso de Pacientes (Landing Page)
-La interfaz cuenta con una estética quirúrgica cyberpunk oscura (Vanilla CSS puro) y una barra de progreso que emula un electrocardiograma durante los análisis.
-![FolioDoctor Landing Page](public/screenshots/foliodoctor-ready.png)
+36 puntos repartidos en cinco áreas. Los tres primeros bloques se resuelven
+leyendo el DOM y los datos de Lighthouse; los dos últimos exigen un navegador.
 
-### 2. Historial Clínico y Receta del Doctor (Reporte)
-Muestra un desglose completo de puntuaciones Lighthouse, visualización de capturas móviles/desktop side-by-side, auditoría detallada de interactividad, y la prescripción diagnóstica generada por IA.
-![FolioDoctor Performance & Advice Report](public/screenshots/foliodoctor-report.png)
+| Área | Qué mira |
+|---|---|
+| Diseño | Unicidad, márgenes y espaciado, saturación visual, modo claro/oscuro nativo, favicon |
+| Mensaje y CTA | Si se entiende tu profesión al entrar, orden cronológico inverso de la experiencia, densidad de texto, coherencia del botón |
+| SEO y accesibilidad | Contraste legible, robots.txt y sitemap, multi-idioma, OpenGraph, WCAG |
+| Rendimiento y seguridad | Peso de recursos, responsive real, HTTPS, errores JavaScript en consola |
+| Interacción (Playwright) | Ver abajo |
 
----
+Las tres pruebas de interacción son las que no salen en ninguna auditoría al uso:
 
-## 🩺 Los 36 Puntos de Diagnóstico Clínico
+- **Zona táctil de los botones.** Mide el *bounding box* de cada botón y avisa
+  si baja de 44x44 px. Un botón que se ve bien en el portátil y no se deja
+  pulsar en el móvil es un contacto perdido y no aparece en ninguna métrica.
+- **Obstrucción.** Comprueba el estado *hover* para detectar elementos
+  encimados que se comen el clic.
+- **Enlaces rotos.** Recorre todos los enlaces, internos y externos, de forma
+  asíncrona, y verifica que responden `200`/`3xx`.
 
-FolioDoctor evalúa portafolios basándose en 36 puntos clínicos divididos en las siguientes áreas de especialidad:
+## Stack
 
-* **🎨 Diseño y Estética**: Unicidad del diseño, distribución de márgenes/espacios, saturación visual, soporte nativo de Light/Dark Mode y presencia de Favicon.
-* **💡 UX y Mensaje (CTA)**: Claridad inmediata de la profesión/propuesta nada más entrar, relevancia y orden cronológico inverso de la experiencia, densidad del texto y coherencia visual del botón.
-* **🔍 SEO y Accesibilidad**: Contrastes de color legibles, robots.txt/sitemaps, soporte multi-idioma nativo, etiquetas OpenGraph y accesibilidad (WCAG).
-* **⚡ Rendimiento y Seguridad**: Optimización de recursos, adaptabilidad responsive fluida, protocolos HTTPS y control de errores JavaScript en consola.
-* **🤖 Pruebas de Interactividad con Playwright**:
-  * **Test de Botones**: Verifica si la zona táctil (bounding box) de cada botón es de al menos `44x44px` (estándar de accesibilidad móvil) para evitar botones engañosos o difíciles de pulsar.
-  * **Bypass de Obstrucción**: Comprueba el estado de Hover para asegurar que no hay elementos encimados que impidan hacer clic.
-  * **Enlaces Rotos**: Rastrea y comprueba de forma asíncrona que todos los enlaces (internos y externos) respondan con status `200/3xx` OK.
+- Next.js 16 (App Router) y TypeScript
+- CSS a mano, sin framework de estilos. Es un proyecto que audita Lighthouse:
+  sacar menos de 100 sería contarlo mal.
+- Playwright con Chromium para las pruebas dinámicas
+- Llama 3.3 / Gemini 2.5 vía OpenRouter para redactar el diagnóstico
 
----
+## Ponerlo en marcha
 
-## 🛠️ Stack Tecnológico
+```bash
+git clone https://github.com/ouendinga/folio-doctor.git
+cd folio-doctor
+npm install
+npx playwright install chromium
+```
 
-FolioDoctor predica con el ejemplo técnico de alta optimización y limpieza:
-* **Core**: Next.js 16 (App Router) & TypeScript
-* **Estilos**: Vanilla CSS puro (sin Tailwind u hojas cargadas de componentes externos) para alcanzar un Lighthouse de 100/100.
-* **Automatización**: Playwright Chromium para pruebas dinámicas de renderizado e interactividad.
-* **IA**: Llama 3.3 / Gemini 2.5 a través de **OpenRouter** para el motor de diagnóstico clínico.
+Hace falta una clave de OpenRouter en `.env.local`:
 
----
+```env
+OPENROUTER_API_KEY=tu_api_key
+```
 
-## 🚀 Instalación y Configuración Local
+Y ya:
 
-1. **Clonar el repositorio**:
-   ```bash
-   git clone https://github.com/ouendinga/folio-doctor.git
-   cd folio-doctor
-   ```
+```bash
+npm run dev
+```
 
-2. **Instalar dependencias y navegadores de Playwright**:
-   ```bash
-   npm install
-   npx playwright install chromium
-   ```
+En [http://localhost:3000](http://localhost:3000).
 
-3. **Configurar variables de entorno**:
-   Crea un archivo `.env.local` en la raíz del proyecto con tu API Key de OpenRouter:
-   ```env
-   OPENROUTER_API_KEY=tu_api_key_aqui
-   ```
+## Despliegue
 
-4. **Correr en modo desarrollo**:
-   ```bash
-   npm run dev
-   ```
-   Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
+Va en Vercel conectando el repositorio, pero con un aviso: el plan gratuito
+limita el paquete a 50 MB y la ejecución a 10 segundos, y Chromium no siempre
+entra ahí. Si no consigue levantar el navegador, la aplicación sigue en pie y
+devuelve Lighthouse (vía PageSpeed API) y el diagnóstico.
 
----
+Ojo con eso al leer el informe: ahora mismo, cuando el navegador no arranca,
+las pruebas de interacción salen con cero hallazgos, que es lo mismo que
+devuelve un sitio impecable. Está pendiente distinguir "no se pudo ejecutar" de
+"no hay nada que arreglar" (ver `AGENTS.md`).
 
-## ☁️ Despliegue en Producción (Vercel)
+Para tener las 36 comprobaciones siempre, la API va en un VPS propio con
+Coolify, donde Chromium no tiene límite de tiempo.
 
-El proyecto está preparado para desplegarse en **Vercel** de manera gratuita conectando tu repositorio de GitHub. 
+## Capturas
 
-### Nota sobre Chromium en Vercel
-Dado que Vercel tiene un límite de peso de paquete (50MB) y tiempo de ejecución de 10 segundos en su capa gratuita (Hobby), el scraper de Playwright con Chromium local puede presentar limitaciones. El proyecto cuenta con un sistema de degradación suave: si Vercel no puede levantar el navegador Chrome local, el backend retornará los análisis de Lighthouse (PageSpeed API) y el diagnóstico de la IA, asegurando que la aplicación funcione en vivo al 100%.
+Landing, con la barra de progreso que emula un electrocardiograma mientras
+analiza:
 
-Para un soporte completo de Playwright con Chromium sin límites de tiempo de ejecución, se recomienda hospedar la API en tu VPS de Coolify/Hetzner.
+![Landing de FolioDoctor](public/screenshots/foliodoctor-ready.png)
+
+Informe: puntuaciones Lighthouse, capturas de móvil y escritorio lado a lado,
+el detalle de interactividad y la receta.
+
+![Informe de FolioDoctor](public/screenshots/foliodoctor-report.png)
