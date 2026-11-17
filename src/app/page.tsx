@@ -363,6 +363,11 @@ ${report.advice || 'No se generaron recomendaciones.'}
           </a>
           .
         </p>
+        <p className="legal-links">
+          <a href="/aviso-legal">Aviso legal</a>
+          {' · '}
+          <a href="/privacidad">Privacidad</a>
+        </p>
       </footer>
     </>
   );

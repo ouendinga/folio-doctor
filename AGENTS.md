@@ -23,6 +23,11 @@ sale; el resto del informe sí.
   componentes obliga a bajar esa cifra o a mentirla. Si algo necesita estilos,
   van a `globals.css`.
 - **Código en inglés, comentarios y textos de interfaz en castellano.**
+- **Los legales (`/aviso-legal`, `/privacidad`) son texto plano a propósito.** Se
+  sirven con `Content-Type: text/plain` desde dos *route handlers* que leen
+  `src/lib/legal.ts`. El comprobador de publicación descarta cualquier respuesta
+  con `<!doctype html>`, así que convertirlos en páginas HTML rompe la
+  comprobación. El por qué está en el README.
 - **Antes de dar por buena una comprobación nueva, probarla contra un sitio que
   falle de verdad.** Una comprobación que nunca ha saltado no está probada.
 

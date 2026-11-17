@@ -1,0 +1,167 @@
+/**
+ * Textos legales de foliodoctor.alvarosolis.dev.
+ *
+ * Se sirven como texto plano desde /aviso-legal y /privacidad en vez de como
+ * página HTML: el comprobador `~/projects/bin/revisar-publicacion` descarta
+ * cualquier cuerpo que empiece por un doctype, porque una SPA devuelve su index
+ * para cualquier ruta y eso daba falsos positivos. Un robot lo lee mejor y el
+ * navegador lo pinta igual.
+ *
+ * 🔴 Aquí NO va el DNI ni el NIF. Nombre y correo, nada más: sin actividad
+ * económica, el RGPD art. 13 solo pide identidad y un canal de contacto.
+ */
+
+export const CONTACTO = 'hola@alvarosolis.dev';
+
+export const AVISO_LEGAL = `# Aviso legal
+
+## Responsable
+
+Este sitio lo publica **Álvaro Solís Pascual** a título personal.
+
+Contacto: ${CONTACTO}
+
+Este sitio no realiza actividad económica: no hay cobros, suscripciones,
+publicidad ni enlaces de afiliación. Si eso cambia, este aviso se actualiza antes.
+
+## Condiciones de uso
+
+El contenido se ofrece tal cual, para informar. Se procura que esté correcto y al
+día, pero no se garantiza que lo esté en todo momento, y usarlo es decisión de
+quien lo usa.
+
+Esto vale también para el informe: FolioDoctor abre la dirección que le pides,
+mide lo que puede medir y redacta un diagnóstico con ayuda de un modelo de
+lenguaje. Es una opinión automática y orientativa, no una auditoría certificada,
+y puede equivocarse. Las decisiones sobre tu web las tomas tú.
+
+Analiza solo páginas **tuyas o públicas** y que te parezca bien abrir con una
+herramienta automática. No la uses para recorrer webs ajenas de forma masiva, ni
+contra páginas detrás de una contraseña, ni para nada que no harías tú a mano con
+el navegador abierto.
+
+No se permite reproducir el contenido de forma masiva ni automatizada, ni usarlo
+para entrenar sistemas de inteligencia artificial. Los lectores automáticos que
+tienen permiso están declarados en /robots.txt, y ese fichero es parte de estas
+condiciones.
+
+Citar con enlace a la fuente sí está permitido, y se agradece.
+
+## Propiedad intelectual
+
+© Álvaro Solís Pascual. Todos los derechos reservados sobre el contenido, el
+diseño y el código de este sitio, salvo donde se indique otra licencia.
+
+Las marcas, nombres y logotipos de terceros que aparezcan pertenecen a sus
+titulares y se usan solo para identificarlos.
+
+## Enlaces a otros sitios
+
+Si hay enlaces a sitios de terceros, es para dar contexto. No se controla su
+contenido y no se responde de él.
+
+## Legislación aplicable
+
+Se aplica la legislación española.
+`;
+
+export const PRIVACIDAD = `# Política de privacidad
+
+## Quién responde de tus datos
+
+**Álvaro Solís Pascual**, a título personal.
+Contacto: ${CONTACTO}
+
+## Qué se recoge, y solo esto
+
+**De ti, nada.** Esta web no tiene registro, ni cuenta, ni formulario de
+contacto, ni cookies, ni analítica. No se te pide el nombre ni el correo y no se
+guarda nada en tu navegador.
+
+Lo único que escribes es **la dirección de la web que quieres analizar**. Con
+esa dirección, y solo mientras dura el análisis, pasan tres cosas:
+
+1. El servidor **abre esa página** en un navegador automatizado (Playwright con
+   Chromium), recorre sus enlaces, mide sus botones y le hace dos capturas de
+   pantalla.
+2. Se consulta la **API PageSpeed Insights de Google** con esa dirección, para
+   las puntuaciones de Lighthouse.
+3. Se envía a **OpenRouter** (openrouter.ai), que lo pasa a un modelo de
+   lenguaje, un resumen de los hallazgos y los primeros 3.000 caracteres del
+   texto de la página, para redactar el diagnóstico. OpenRouter y el modelo
+   están fuera de la Unión Europea: ahí hay una transferencia internacional.
+
+El informe resultante —puntuaciones, enlaces, botones, errores de consola y las
+dos capturas— se guarda en el servidor con un identificador aleatorio. **No se
+publica en ninguna dirección pública, no se enseña a nadie más y no se asocia a
+ti**: no hay ningún dato tuyo con el que asociarlo.
+
+⚠️ Ten en cuenta una cosa: si la página que analizas tiene datos personales
+—tu nombre, tu correo o tu teléfono en tu propio portafolio, por ejemplo—, esos
+datos viajan a Google y a OpenRouter como parte del análisis, igual que si se los
+pegaras tú. Por eso no se analizan páginas privadas.
+
+**Solo por visitar:** el alojamiento guarda registros técnicos —dirección IP,
+navegador, página pedida— para poder servirte la web y detectar abusos.
+
+## Para qué
+
+Para responder a lo que nos escribas y para que el servicio funcione. Para nada más.
+
+## Base legal
+
+Tu consentimiento, que das al escribirnos o al registrarte (RGPD art. 6.1.a), y la
+ejecución del servicio que has pedido (art. 6.1.b): pedir el análisis de una
+dirección es pedir el servicio.
+
+Para los registros técnicos del alojamiento, el interés legítimo en que la web
+funcione y no se abuse de ella (art. 6.1.f).
+
+## Cuánto tiempo
+
+Lo que haga falta para lo anterior. Si pides que se borre, se borra.
+
+Los informes guardados en el servidor no caducan solos; si quieres que se borre
+el de una dirección tuya, escribe a ${CONTACTO} diciendo cuál es y se borra.
+
+## Con quién se comparte
+
+Con nadie, salvo los proveedores que hacen funcionar el servicio (alojamiento y
+envío de correo), que solo tratan los datos por encargo y no para lo suyo. Aquí
+son el alojamiento, **Google** (API de PageSpeed Insights) y **OpenRouter** (el
+diagnóstico), y a los dos últimos solo les llega la dirección a analizar y lo que
+hay en esa página, nunca algo tuyo.
+No se venden datos ni se ceden a terceros para publicidad.
+
+## Tus derechos
+
+Puedes pedir acceso, rectificación, supresión, limitación, portabilidad y
+oposición escribiendo a ${CONTACTO}. Si no te respondemos como debemos, puedes
+reclamar ante la **Agencia Española de Protección de Datos** (https://www.aepd.es).
+
+## Edad mínima
+
+**14 años.** Por debajo hace falta el consentimiento de madre, padre o tutor
+(LOPDGDD art. 7).
+
+## Cookies y medición
+
+**Ninguna.** Esta web no usa cookies, ni propias ni de terceros, no guarda nada
+en tu navegador —ni \`localStorage\`, ni \`sessionStorage\`— y no tiene analítica ni
+contador de visitas.
+
+La tipografía se descarga al compilar y se sirve desde este mismo dominio, así
+que abrir la web no le pide nada a Google Fonts ni le da tu dirección IP.
+`;
+
+/** Las dos rutas legales se sirven como texto plano, no como página HTML. */
+export function respuestaLegal(texto: string): Response {
+  return new Response(texto, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Content-Language': 'es',
+      'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+    },
+  });
+}

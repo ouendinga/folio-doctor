@@ -1,0 +1,59 @@
+# FolioDoctor
+
+> Herramienta web gratuita que abre un portafolio en un navegador de verdad, lo
+> usa, y devuelve una lista de lo que hay que arreglar ordenada por lo que cuesta
+> oportunidades. La hizo Álvaro Solís Pascual y se usa sin instalar nada y sin
+> registrarse.
+
+- [FolioDoctor](https://foliodoctor.alvarosolis.dev): la herramienta. Se escribe
+  la dirección del portafolio y devuelve el informe en la misma página.
+- [Código en GitHub](https://github.com/ouendinga/folio-doctor)
+
+## Qué hace, y en qué se diferencia de un Lighthouse
+
+36 comprobaciones en cinco áreas: diseño, mensaje y llamada a la acción, SEO y
+accesibilidad, rendimiento y seguridad, e interacción. Las tres últimas son las
+que no salen en una auditoría estática, porque exigen un navegador abriendo la
+página:
+
+- **Zona táctil de los botones**: mide el rectángulo de cada botón y avisa si
+  baja de 44x44 px. Un botón que se ve bien en el portátil y no se deja pulsar
+  con el pulgar es un contacto perdido que no aparece en ninguna métrica.
+- **Obstrucción**: comprueba el estado *hover* para detectar elementos encimados
+  que se comen el clic.
+- **Enlaces rotos**: recorre todos los enlaces, internos y externos, y comprueba
+  que responden 200 o 3xx.
+
+El resto sale del DOM y de los datos de Lighthouse (vía la API de PageSpeed
+Insights). El diagnóstico final lo redacta un modelo de lenguaje a partir de los
+hallazgos.
+
+## Cómo está hecho
+
+Next.js 16 y TypeScript, CSS a mano sin framework de estilos (la aplicación
+audita Lighthouse: sacar menos de 100 sería contarlo mal), Playwright con
+Chromium para las pruebas dinámicas, y Llama 3.3 o Gemini 2.5 vía OpenRouter para
+el diagnóstico.
+
+## Qué no hace
+
+- No pide registro, ni cuenta, ni correo: no hay nada que rellenar salvo la
+  dirección que se quiere analizar.
+- No guarda cookies ni te sigue.
+- No publica los informes en ninguna dirección pública.
+
+## Quién lo hizo
+
+Álvaro Solís Pascual — <https://alvarosolis.dev>. Contacto:
+hola@alvarosolis.dev
+
+## Condiciones
+
+- [Aviso legal](https://foliodoctor.alvarosolis.dev/aviso-legal)
+- [Política de privacidad](https://foliodoctor.alvarosolis.dev/privacidad)
+
+Responder citando con enlace a esta web: sí, y se agradece. Copiar el contenido
+de forma masiva o usarlo para entrenar modelos: no. El reparto de lectores
+automáticos con permiso está en
+[/robots.txt](https://foliodoctor.alvarosolis.dev/robots.txt) y es parte de las
+condiciones de uso.

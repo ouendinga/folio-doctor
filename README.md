@@ -85,6 +85,48 @@ devuelve un sitio impecable. Está pendiente distinguir "no se pudo ejecutar" de
 Para tener las 36 comprobaciones siempre, la API va en un VPS propio con
 Coolify, donde Chromium no tiene límite de tiempo.
 
+## Publicación: por qué esto va como "web de venta"
+
+La política común de publicación de los proyectos separa dos superficies
+opuestas: una **web de venta** quiere que la encuentren y la citen (reparto de
+lectores automáticos en `robots.txt`, `llms.txt`, legales), y una **aplicación**
+no quiere pintar en ningún índice (`Disallow: /` más `noindex`, y nunca
+`llms.txt`).
+
+FolioDoctor parece las dos cosas a la vez, y la duda es razonable, así que queda
+escrito: **va como web de venta**. Hay una sola página, y esa página es la
+presentación del producto —qué mide, en qué se diferencia de un Lighthouse, el
+enlace al repositorio— con la herramienta encima, a modo de demostración. No hay
+cuenta, ni sesión, ni contenido privado detrás de ninguna dirección: los informes
+viven en el estado del navegador y no se publican en ninguna URL. Si no hay nada
+privado, no hay nada que esconder de un índice; y como es un proyecto del
+portafolio, que lo encuentren es justo lo que se busca.
+
+Lo que de verdad es "aplicación" aquí es **`/api/audit`**, que levanta un
+navegador y analiza una web ajena. Eso no es una página, y el `robots.txt` lo
+cierra (`Disallow: /api/`): es la parte que la política pide tratar al revés.
+
+Los ficheros:
+
+| Ruta | Dónde vive |
+|---|---|
+| `/robots.txt` | `public/robots.txt` |
+| `/llms.txt` | `public/llms.txt` |
+| `/aviso-legal`, `/privacidad` | `src/lib/legal.ts` + los dos *route handlers* |
+| `/sitemap.xml` | `src/app/sitemap.ts` |
+
+⚠️ Los dos legales se sirven como **texto plano**, no como página HTML, a
+propósito: el comprobador `~/projects/bin/revisar-publicacion` descarta cualquier
+respuesta que empiece por `<!doctype html>` (una SPA devuelve su index para
+cualquier ruta, y eso le daba falsos positivos). Convertirlos en páginas HTML
+"bonitas" rompe la comprobación.
+
+La privacidad dice la verdad, que en esta herramienta no es "no se recoge nada":
+no se pide ningún dato personal, pero la dirección que escribe el visitante —y
+hasta 3.000 caracteres del texto de esa página— se envían a la API de PageSpeed
+de Google y a OpenRouter, y el informe se guarda en el servidor con un
+identificador aleatorio.
+
 ## Capturas
 
 Landing, con la barra de progreso que emula un electrocardiograma mientras
