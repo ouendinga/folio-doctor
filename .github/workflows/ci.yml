@@ -9,7 +9,9 @@ on:
 
 jobs:
   calidad:
-    runs-on: ubuntu-latest
+    # Fijado: ubuntu-latest pasó a 26.04 y Playwright 1.60 no instala Chromium ahí
+    # (falló el 30-11-2026). Subir cuando Playwright lo soporte.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
