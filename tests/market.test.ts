@@ -1,0 +1,119 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  bandEdges,
+  bucketForYears,
+  groupedMedian,
+  percentileOf,
+  readMarket,
+  roles,
+  tension,
+  tensionVerdict,
+  TALENT_TO_OFFER_ROLE,
+  type MarketData,
+} from '../src/lib/market.ts';
+
+const data = JSON.parse(fs.readFileSync(new URL('../src/data/market/manfred-tcr-2026.json', import.meta.url), 'utf8')) as MarketData;
+
+test('el fichero de datos cita fuente y licencia', () => {
+  assert.equal(data.meta.license, 'CC BY-NC 4.0');
+  assert.match(data.meta.url, /getmanfred\.com\/tech-career-report/);
+});
+
+test('todos los roles del talento tienen datos en los cuatro tramos y un cruce declarado', () => {
+  for (const r of roles(data)) {
+    for (const b of ['<2', '2-5', '5-10', '>10'] as const) {
+      assert.equal(data.talent.salary[b][r]?.length, 6, `${r} ${b} franjas`);
+      // Percentiles: cinco cifras o null (Manfred no da dato con muestra pequeña).
+      const q = data.talent.cobra[b][r];
+      assert.ok(q === null || q.length === 5, `${r} ${b} percentiles`);
+    }
+    assert.ok(r in TALENT_TO_OFFER_ROLE, `${r} sin cruce con las ofertas`);
+    const offer = TALENT_TO_OFFER_ROLE[r];
+    if (offer) assert.ok(data.cross.roles.some((x) => x[0] === offer), `${offer} no está en las ofertas`);
+  }
+});
+
+test('tramos de experiencia: sin solapes', () => {
+  assert.equal(bucketForYears(0), '<2');
+  assert.equal(bucketForYears(1.9), '<2');
+  assert.equal(bucketForYears(2), '2-5');
+  assert.equal(bucketForYears(4), '2-5');
+  assert.equal(bucketForYears(5), '5-10');
+  assert.equal(bucketForYears(9), '5-10');
+  assert.equal(bucketForYears(10), '>10');
+});
+
+test('tensión: Kubernetes sale 2,0× como dice el informe', () => {
+  const k = data.cross.tech.find((t) => t[0] === 'Kubernetes')!;
+  const t = tension(k[2], k[1])!;
+  assert.equal(Math.round(t * 10) / 10, 2.0);
+  assert.equal(tensionVerdict(t), 'tension');
+  assert.equal(tensionVerdict(1), 'equilibrio');
+  assert.equal(tensionVerdict(0.36), 'saturado');
+  assert.equal(tension(5, 0), null);
+});
+
+test('mediana agrupada: interpola dentro de la franja y no inventa techo', () => {
+  const edges = bandEdges(data.talent.salaryBands);
+  assert.deepEqual(edges, [20000, 30000, 40000, 50000, 60000, 80000]);
+  // 50 % justo en el límite 30K
+  assert.equal(groupedMedian([50, 50, 0, 0, 0, 0], edges).value, 30000);
+  // todo en la franja abierta: se dice que es "más de 80K"
+  assert.deepEqual(groupedMedian([0, 0, 0, 0, 0, 100], edges), { value: 80000, openTop: true });
+  assert.equal(groupedMedian([], edges).value, null);
+});
+
+test('percentil: interpolación y extremos', () => {
+  const q = [38000, 45000, 54000, 65000, 80000];
+  assert.deepEqual(percentileOf(54000, q), { p: 50, outside: null });
+  assert.deepEqual(percentileOf(30000, q), { p: 10, outside: 'below' });
+  assert.deepEqual(percentileOf(90000, q), { p: 90, outside: 'above' });
+  assert.equal(percentileOf(59500, q).p, 63); // a medio camino entre P50 y P75
+});
+
+test('lectura de un backend con 10+ años en Madrid', () => {
+  const r = readMarket(data, {
+    role: 'Backend Developer',
+    exp: '>10',
+    city: 'madrid',
+    english: 1,
+    modality: 'remote',
+    stack: ['Java', 'Kubernetes', 'NodeJS'],
+    salary: 50000,
+  });
+  assert.equal(r.role.offerRole, 'Backend');
+  assert.equal(r.role.offerMedian, 37500); // "La mediana ofertada para backend es de 37.500 €"
+  assert.equal(r.experience.levelMedian, 55000);
+  assert.deepEqual(r.salary.earn, [38000, 45000, 54000, 65000, 80000]);
+  // 50.000 entre P25 (45.000) y P50 (54.000): 25 + 25 × 5.000 / 9.000 ≈ 39
+  assert.equal(r.salary.yours!.percentile!.p, 39);
+  assert.equal(r.city!.name, 'Madrid');
+  assert.equal(r.english.medians[2], 33000);
+  // Node.js llega como "NodeJS" desde el informe: se normaliza
+  assert.ok(r.stack.some((t) => t.name === 'Node.js'));
+  // no se sugiere aprender lo que ya tiene
+  assert.ok(!r.suggestions.some((s) => s.id === 'tech-Kubernetes'));
+  assert.ok(r.suggestions.some((s) => s.id === 'english'));
+});
+
+test('los roles sin pareja en las ofertas no reciben tensión inventada', () => {
+  const r = readMarket(data, { role: 'Scrum Master & Agile Coach', exp: '5-10', city: null, english: null, modality: null, stack: [], salary: null });
+  assert.equal(r.role.tension, null);
+  assert.equal(r.role.verdict, null);
+  assert.equal(r.salary.yours, null);
+});
+
+test('frontend: rol saturado y se dice con su cifra', () => {
+  const r = readMarket(data, { role: 'Frontend Developer', exp: '2-5', city: null, english: 3, modality: null, stack: ['React'], salary: null });
+  assert.equal(r.role.verdict, 'saturado');
+  const s = r.suggestions.find((x) => x.id === 'role-saturated');
+  assert.ok(s);
+  assert.match(s!.detail, /14,7 %/);
+});
+
+test('la mediana que pide un backend con 10+ años cuadra con el texto del informe (57.700 €)', () => {
+  const r = readMarket(data, { role: 'Backend Developer', exp: '>10', city: null, english: null, modality: null, stack: [], salary: null });
+  assert.deepEqual(r.salary.askMedian, { value: 57700, openTop: false });
+});

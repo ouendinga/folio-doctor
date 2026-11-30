@@ -1,6 +1,9 @@
 import { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult } from './types';
 
 export interface ScraperResult {
+  // false = el navegador no llegó a abrir la página. Sin esto, "0 enlaces rotos"
+  // significaba lo mismo para una web impecable que para una que no se miró.
+  ran: boolean;
   links: LinkAuditResult[];
   buttons: ButtonAuditResult[];
   consoleErrors: ConsoleMessageResult[];
@@ -18,6 +21,7 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
   } catch (importError) {
     console.warn('[FolioDoctor] Playwright no está disponible en este entorno, usando modo degradado (PageSpeed + IA):', importError);
     return {
+      ran: false,
       links: [],
       buttons: [],
       consoleErrors: [],
@@ -42,6 +46,9 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
         LD_LIBRARY_PATH: '',
       }
     });
+  } catch (launchError) {
+    console.warn('[FolioDoctor] Chromium no arrancó; las pruebas de navegador quedan sin hacer:', launchError);
+    return { ran: false, links: [], buttons: [], consoleErrors: [], pageText: '', screenshots: {} };
   } finally {
     if (oldPreload) process.env.LD_PRELOAD = oldPreload;
     if (oldLibraryPath) process.env.LD_LIBRARY_PATH = oldLibraryPath;
@@ -51,6 +58,7 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
   const buttons: ButtonAuditResult[] = [];
   const consoleErrors: ConsoleMessageResult[] = [];
   let pageText = '';
+  let ran = false;
   let desktopScreenshot = '';
   let mobileScreenshot = '';
 
@@ -88,6 +96,8 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
 
     // Extract Page Text
     pageText = await page.evaluate(() => document.body.innerText || '');
+    // La página abrió: a partir de aquí, lo que no se encuentre es que no está.
+    ran = true;
 
     // 1. Audit Links
     const rawLinks = await page.evaluate(() => {
@@ -244,6 +254,7 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
   }
 
   return {
+    ran,
     links,
     buttons,
     consoleErrors,

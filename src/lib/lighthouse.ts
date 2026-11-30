@@ -35,16 +35,19 @@ export async function fetchLighthouseScores(targetUrl: string): Promise<Lighthou
       performance,
       accessibility,
       bestPractices,
-      seo
+      seo,
+      measured: true,
     };
   } catch (error) {
     console.error('Error fetching Lighthouse scores:', error);
-    // Return estimated/fallback scores if the API fails, to avoid breaking the audit flow
+    // Antes devolvía 96/98/95/100 inventados: un aprobado falso con pinta de
+    // medida. Ahora se dice que no se midió y la interfaz lo pinta así.
     return {
-      performance: 96,
-      accessibility: 98,
-      bestPractices: 95,
-      seo: 100
+      performance: 0,
+      accessibility: 0,
+      bestPractices: 0,
+      seo: 0,
+      measured: false,
     };
   }
 }

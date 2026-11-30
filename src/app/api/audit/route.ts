@@ -5,11 +5,13 @@ import crypto from 'crypto';
 import { runScraper } from '@/lib/scraper';
 import { fetchLighthouseScores } from '@/lib/lighthouse';
 import { generateAdvisorAdvice } from '@/lib/advisor';
+import { runProfileAudit } from '@/lib/profileAudit';
+import { computeWebScore } from '@/lib/score';
 import { AuditReport } from '@/lib/types';
 
 export async function POST(req: NextRequest) {
   try {
-    const { url } = await req.json();
+    const { url, github } = await req.json();
 
     if (!url) {
       return NextResponse.json({ error: 'Falta el parámetro url' }, { status: 400 });
@@ -29,10 +31,21 @@ export async function POST(req: NextRequest) {
 
     console.log(`[FolioDoctor] Iniciando auditoría clínica para: ${targetUrl}`);
 
-    // Run Scraper and Lighthouse in parallel to speed up execution
-    const [scraperResult, lighthouseResult] = await Promise.all([
-      runScraper(targetUrl),
-      fetchLighthouseScores(targetUrl),
+    // PageSpeed es lo más lento: arranca ya y se espera al final.
+    const lighthousePromise = fetchLighthouseScores(targetUrl);
+    const scraperResult = await runScraper(targetUrl);
+
+    // Con el texto y los enlaces de la página, el perfil (GitHub + modelo)
+    // corre mientras PageSpeed termina.
+    const [lighthouseResult, profile] = await Promise.all([
+      lighthousePromise,
+      runProfileAudit({
+        targetUrl,
+        pageText: scraperResult.pageText,
+        links: scraperResult.links,
+        scraperRan: scraperResult.ran,
+        githubInput: typeof github === 'string' ? github : null,
+      }),
     ]);
 
     // Request AI Advice
@@ -42,21 +55,20 @@ export async function POST(req: NextRequest) {
       scraperResult.links,
       scraperResult.buttons,
       scraperResult.consoleErrors,
-      scraperResult.pageText
+      scraperResult.pageText,
+      profile
     );
 
-    // Calculate Overall Score
-    const lhAvg = (lighthouseResult.performance + lighthouseResult.accessibility + lighthouseResult.bestPractices + lighthouseResult.seo) / 4;
     const brokenLinksCount = scraperResult.links.filter(l => !l.ok).length;
     const brokenButtonsCount = scraperResult.buttons.filter(b => !b.isClickableAreaOk).length;
-    const consoleErrorsCount = scraperResult.consoleErrors.length;
 
-    // Deductions
-    const linkDeduction = Math.min(brokenLinksCount * 5, 20); // max -20
-    const buttonDeduction = Math.min(brokenButtonsCount * 10, 30); // max -30
-    const consoleDeduction = Math.min(consoleErrorsCount * 5, 20); // max -20
-
-    const overallScore = Math.max(0, Math.round(lhAvg - linkDeduction - buttonDeduction - consoleDeduction));
+    const overallScore = computeWebScore({
+      lighthouse: lighthouseResult,
+      scraperRan: scraperResult.ran,
+      brokenLinks: brokenLinksCount,
+      smallButtons: brokenButtonsCount,
+      consoleErrors: scraperResult.consoleErrors.length,
+    });
 
     // Create consolidated report
     const id = crypto.randomUUID();
@@ -79,18 +91,23 @@ export async function POST(req: NextRequest) {
       screenshots: scraperResult.screenshots,
       advice,
       overallScore,
+      scraperRan: scraperResult.ran,
+      profile,
     };
 
-    // Save report to disk inside src/data/reports (optional/best-effort)
+    // Copia en disco (best-effort) SIN la parte de perfil: nombre, ciudad y
+    // experiencia de una persona no hace falta guardarlos para nada.
     try {
       const reportsDir = path.join(process.cwd(), 'src', 'data', 'reports');
       if (!fs.existsSync(reportsDir)) {
         fs.mkdirSync(reportsDir, { recursive: true });
       }
-      
+      const { profile: _omit, ...stored } = report;
+      void _omit;
+
       fs.writeFileSync(
         path.join(reportsDir, `${id}.json`),
-        JSON.stringify(report, null, 2),
+        JSON.stringify(stored, null, 2),
         'utf-8'
       );
     } catch (fsError) {

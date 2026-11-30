@@ -1,4 +1,4 @@
-import { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult, LighthouseResult } from './types';
+import { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult, LighthouseResult, ProfileReport } from './types';
 
 export async function generateAdvisorAdvice(
   targetUrl: string,
@@ -6,7 +6,8 @@ export async function generateAdvisorAdvice(
   links: LinkAuditResult[],
   buttons: ButtonAuditResult[],
   consoleErrors: ConsoleMessageResult[],
-  pageText: string
+  pageText: string,
+  profile?: ProfileReport
 ): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -22,10 +23,10 @@ export async function generateAdvisorAdvice(
 Analiza el siguiente informe de auditoría web para el portafolio: ${targetUrl}
 
 ### Métricas de Lighthouse:
-- Rendimiento: ${lighthouse.performance}/100
+${lighthouse.measured === false ? '- No se pudieron medir (PageSpeed no respondió). No las valores.' : `- Rendimiento: ${lighthouse.performance}/100
 - Accesibilidad: ${lighthouse.accessibility}/100
 - Buenas Prácticas: ${lighthouse.bestPractices}/100
-- SEO: ${lighthouse.seo}/100
+- SEO: ${lighthouse.seo}/100`}
 
 ### Enlaces Rotos (${brokenLinks.length} encontrados):
 ${brokenLinks.slice(0, 10).map(l => `- Texto: "${l.text}" -> URL: ${l.url} (Error: ${l.status})`).join('\n') || 'Ninguno'}
@@ -35,6 +36,9 @@ ${brokenButtons.slice(0, 10).map(b => `- Elemento: <${b.tag}> con texto "${b.tex
 
 ### Errores de Consola de JavaScript (${consoleErrors.length} encontrados):
 ${consoleErrors.slice(0, 5).map(e => `- [${e.type}] ${e.text} (${e.location || 'desconocido'})`).join('\n') || 'Ninguno'}
+
+### Perfil profesional (comprobaciones deterministas que NO pasan):
+${profile ? profile.checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => `- [${c.status === 'fail' ? 'falla' : 'mejorable'}] ${c.label}: ${c.detail}`).join('\n') || 'Todas las comprobaciones de perfil pasan.' : 'No evaluado.'}
 
 ### Texto extraído de la página (primeros 3000 caracteres):
 """
@@ -47,7 +51,9 @@ Actúa como **FolioDoctor**, un auditor de portafolios con un estilo clínico y 
 Genera un reporte con las siguientes secciones obligatorias:
 1. **🩺 Diagnóstico General (Salud del Paciente)**: Evalúa la claridad del mensaje principal (¿se entiende de inmediato a qué se dedica en los primeros segundos?), la densidad de texto (¿es legible o abruma?), y la cohesión visual/técnica general.
 2. **💊 Tratamiento Inmediato (Enlaces y Botones)**: Acciones concretas sobre botones rotos o problemas interactivos de los CTAs.
-3. **📋 Receta Médica (Acciones prioritarias)**: Un checklist ordenado de 3 a 5 recomendaciones accionables y directas para mejorar la conversión de visitas en entrevistas/contrataciones.
+3. **📋 Receta Médica (Acciones prioritarias)**: Un checklist ordenado de 3 a 5 recomendaciones accionables y directas para mejorar la conversión de visitas en entrevistas/contrataciones. Ten en cuenta también las comprobaciones de perfil que no pasan (proyectos, GitHub, contacto).
+
+No inventes cifras de mercado ni salarios: eso lo calcula la aplicación aparte con datos citados.
 
 Sé constructivo, técnico y mantén la analogía médica de forma elegante. Escribe en español.
 `;
