@@ -52,6 +52,15 @@ Citar con enlace a la fuente sí está permitido, y se agradece.
 © Álvaro Solís Pascual. Todos los derechos reservados sobre el contenido, el
 diseño y el código de este sitio, salvo donde se indique otra licencia.
 
+Los datos de mercado son del **Tech Career Report 2026 de Manfred**
+(https://www.getmanfred.com/tech-career-report), con licencia **CC BY-NC 4.0**
+(https://creativecommons.org/licenses/by-nc/4.0/deed.es). FolioDoctor los
+selecciona y los cruza sin cambiar las cifras; la tensión, la mediana por
+franjas y el percentil son cálculos propios. Por esa licencia, FolioDoctor no
+puede tener uso comercial mientras use esos datos.
+
+Los iconos son de Lucide (licencia ISC).
+
 Las marcas, nombres y logotipos de terceros que aparezcan pertenecen a sus
 titulares y se usan solo para identificarlos.
 
@@ -78,23 +87,40 @@ Contacto: ${CONTACTO}
 contacto, ni cookies, ni analítica. No se te pide el nombre ni el correo y no se
 guarda nada en tu navegador.
 
-Lo único que escribes es **la dirección de la web que quieres analizar**. Con
-esa dirección, y solo mientras dura el análisis, pasan tres cosas:
+Lo que escribes es **la dirección de la web que quieres analizar** y, si
+quieres, **un usuario de GitHub**. Con eso, y solo mientras dura el análisis,
+pasan cuatro cosas:
 
 1. El servidor **abre esa página** en un navegador automatizado (Playwright con
    Chromium), recorre sus enlaces, mide sus botones y le hace dos capturas de
    pantalla.
 2. Se consulta la **API PageSpeed Insights de Google** con esa dirección, para
    las puntuaciones de Lighthouse.
-3. Se envía a **OpenRouter** (openrouter.ai), que lo pasa a un modelo de
-   lenguaje, un resumen de los hallazgos y los primeros 3.000 caracteres del
-   texto de la página, para redactar el diagnóstico. OpenRouter y el modelo
-   están fuera de la Unión Europea: ahí hay una transferencia internacional.
+3. Se consulta la **API pública de GitHub** con el usuario que escribas o que
+   esté enlazado en la página: perfil y repositorios públicos (nombre, bio,
+   ubicación, descripciones, lenguajes, si tienen README, licencia o demo). Son
+   datos que ya son públicos en GitHub; no se lee nada privado.
+4. Se envía a **OpenRouter** (openrouter.ai), que lo pasa a un modelo de
+   lenguaje, el texto de la página (hasta 6.000 caracteres) y un resumen de los
+   hallazgos: para redactar el diagnóstico y para proponer tu rol, tu
+   experiencia, tu ciudad y tu nivel de inglés **tal como los dice la página**.
+   Cada propuesta solo se acepta si trae una cita literal de la página.
+   OpenRouter y el modelo están fuera de la Unión Europea: ahí hay una
+   transferencia internacional.
 
-El informe resultante —puntuaciones, enlaces, botones, errores de consola y las
-dos capturas— se guarda en el servidor con un identificador aleatorio. **No se
-publica en ninguna dirección pública, no se enseña a nadie más y no se asocia a
-ti**: no hay ningún dato tuyo con el que asociarlo.
+**Tu salario no sale de tu navegador.** Si lo escribes en la pestaña «Salario»,
+se compara allí mismo con los datos de mercado; no se envía al servidor ni se
+guarda en ningún sitio, tampoco en tu navegador.
+
+Los datos de mercado (salarios y ofertas tech en España) son del Tech Career
+Report 2026 de Manfred, con licencia CC BY-NC 4.0. Son cifras agregadas: no
+contienen datos de nadie y no se le envía nada tuyo a Manfred.
+
+El informe —puntuaciones, enlaces, botones, errores de consola y las dos
+capturas— se guarda en el servidor con un identificador aleatorio. **La parte de
+perfil (nombre, rol, experiencia, ciudad, GitHub) no se guarda**: solo vive en la
+respuesta que recibe tu navegador. El informe no se publica en ninguna dirección
+pública ni se enseña a nadie más.
 
 ⚠️ Ten en cuenta una cosa: si la página que analizas tiene datos personales
 —tu nombre, tu correo o tu teléfono en tu propio portafolio, por ejemplo—, esos
@@ -128,9 +154,10 @@ el de una dirección tuya, escribe a ${CONTACTO} diciendo cuál es y se borra.
 
 Con nadie, salvo los proveedores que hacen funcionar el servicio (alojamiento y
 envío de correo), que solo tratan los datos por encargo y no para lo suyo. Aquí
-son el alojamiento, **Google** (API de PageSpeed Insights) y **OpenRouter** (el
-diagnóstico), y a los dos últimos solo les llega la dirección a analizar y lo que
-hay en esa página, nunca algo tuyo.
+son el alojamiento, **Google** (API de PageSpeed Insights), **GitHub** (su API
+pública) y **OpenRouter** (el diagnóstico y la lectura del perfil). Les llega la
+dirección a analizar, lo que hay en esa página y el usuario de GitHub; nunca tu
+salario.
 No se venden datos ni se ceden a terceros para publicidad.
 
 ## Tus derechos

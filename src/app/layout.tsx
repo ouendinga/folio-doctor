@@ -13,8 +13,8 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "FolioDoctor - Diagnóstico Clínico de Portafolios",
-  description: "Audita la salud técnica, interactividad y optimización por IA de tu portafolio web de inmediato.",
+  title: "FolioDoctor · Tu portafolio, tu perfil y tu lugar en el mercado",
+  description: "Abre tu portafolio en un navegador de verdad, valora tus proyectos y tu GitHub, y te dice cuánto cobra tu rol y cómo estás frente a las ofertas tech en España.",
 };
 
 export default function RootLayout({

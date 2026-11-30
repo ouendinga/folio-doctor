@@ -2,8 +2,11 @@
 
 > Herramienta web gratuita que abre un portafolio en un navegador de verdad, lo
 > usa, y devuelve una lista de lo que hay que arreglar ordenada por lo que cuesta
-> oportunidades. La hizo Álvaro Solís Pascual y se usa sin instalar nada y sin
-> registrarse.
+> oportunidades. Además valora el perfil profesional (proyectos, contacto,
+> GitHub) y lo sitúa en el mercado tech español: tensión de su rol y su stack,
+> y cuánto cobra su rol según su experiencia, con datos del Tech Career Report
+> 2026 de Manfred (CC BY-NC 4.0). La hizo Álvaro Solís Pascual y se usa sin
+> instalar nada y sin registrarse.
 
 - [FolioDoctor](https://foliodoctor.alvarosolis.dev): la herramienta. Se escribe
   la dirección del portafolio y devuelve el informe en la misma página.
@@ -27,6 +30,20 @@ página:
 El resto sale del DOM y de los datos de Lighthouse (vía la API de PageSpeed
 Insights). El diagnóstico final lo redacta un modelo de lenguaje a partir de los
 hallazgos.
+
+## Perfil y mercado
+
+- **Perfil**: comprueba si se entiende el rol al entrar, si hay contacto
+  directo, CV y proyectos enlazados, y en GitHub si los repos destacados tienen
+  README, descripción, demo y licencia, si hay actividad reciente y si el stack
+  que dice la web se ve en el código. La IA solo propone datos (rol,
+  experiencia, ciudad, inglés) y cada uno se acepta únicamente con una cita
+  literal de la página.
+- **Mercado**: índice de tensión (porcentaje de ofertas entre porcentaje de
+  talento) del rol y de cada tecnología, mediana ofertada por nivel, rol y
+  ciudad, y percentiles de lo que se cobra por rol y experiencia. El salario que
+  escribe la persona se compara en su navegador y no se envía.
+- **Ficha**: resumen de web, perfil y mercado con lo que más suma, descargable.
 
 ## Cómo está hecho
 

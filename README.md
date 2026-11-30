@@ -1,6 +1,6 @@
 # FolioDoctor
 
-**Abre tu portafolio en un navegador de verdad, lo usa, y te dice qué arreglar primero.**
+**Abre tu portafolio en un navegador de verdad, lo usa, y te dice qué arreglar primero. Después valora tu perfil y tu GitHub, y te sitúa en el mercado tech español: cuánto cobra tu rol y qué te suma.**
 
 ### → Funcionando, sin instalar nada: **[foliodoctor.alvarosolis.dev](https://foliodoctor.alvarosolis.dev)**
 
@@ -39,6 +39,53 @@ Las tres pruebas de interacción son las que no salen en ninguna auditoría al u
 - **Enlaces rotos.** Recorre todos los enlaces, internos y externos, de forma
   asíncrona, y verifica que responden `200`/`3xx`.
 
+## Perfil y mercado
+
+Una web bonita no basta si detrás no hay proyectos, contacto y un GitHub que lo
+respalde, ni sirve de mucho sin saber en qué mercado juegas. El informe sigue
+cinco pasos, como una consulta: **Web · Perfil · Mercado · Salario · Ficha**.
+
+**Perfil.** Comprobaciones con regla fija, cada una con su arreglo:
+
+| Dónde | Qué mira |
+|---|---|
+| Tu web | Si se entiende tu rol en lo primero que se lee, correo a un clic, LinkedIn, CV, al menos tres proyectos, enlace a GitHub, experiencia y ubicación |
+| GitHub | Perfil completo, README de perfil, que enlace a tu web, actividad en 90 días, README, descripción, demo y licencia en tus repos destacados, y si el stack que vendes en la web se ve en tu código |
+
+La IA solo **propone** tu rol, tus años, tu ciudad y tu inglés, y cada dato se
+acepta únicamente si trae una **cita literal** de tu página (se enseña al lado).
+Los años los calcula el código, no el modelo. Lo que no se pudo mirar sale
+«sin comprobar», nunca aprobado.
+
+**Mercado y salario.** Con lo deducido se rellena sola una lectura de mercado
+(rol, experiencia, ciudad, inglés, modalidad, stack) que puedes corregir; se
+recalcula al momento en tu navegador. Sale la **tensión** de tu rol y de cada
+tecnología (% de ofertas que la piden entre % de talento que la tiene), la
+mediana ofertada de tu nivel, tu rol y tu ciudad, lo que pide tu casilla para
+cambiar de trabajo y los percentiles de lo que se cobra. Si escribes tu
+salario, te dice en qué percentil estás: **no sale de tu navegador**.
+
+**Ficha.** Web, perfil y mercado en una tarjeta, con lo que más te suma
+ordenado: lo roto de la web, lo que falla del perfil y lo que proponen los datos
+(«aprende Azure: la piden el 17,6 % de las ofertas y la usa el 10,5 % del
+talento»). Se descarga en Markdown o PDF.
+
+### De dónde salen las cifras
+
+Del [Tech Career Report 2026 de Manfred](https://www.getmanfred.com/tech-career-report)
+(127.665 profesionales y 167.645 ofertas tech de TheirStack), con licencia
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.es). La idea
+de las tres preguntas —¿cobro lo que debería?, ¿cuánto cobra mi rol?, ¿qué hago
+ahora?— también es suya; aquí la diferencia es que la lectura se rellena sola a
+partir de tu web y tu GitHub.
+
+Se usan sus **datos**, citados en cada vista; no su código ni su índice de
+posición. La tensión, la mediana por franjas y el percentil son cálculos propios
+y están en `src/lib/market.ts`, con tests que cuadran el resultado con las
+cifras que publica el informe (p. ej. un backend con 10+ años pide 57.700 €).
+**Por esa licencia, FolioDoctor no puede tener uso comercial mientras use estos
+datos.**
+
 ## Stack
 
 - Next.js 16 (App Router) y TypeScript
@@ -56,10 +103,13 @@ npm install
 npx playwright install chromium
 ```
 
-Hace falta una clave de OpenRouter en `.env.local`:
+Hace falta una clave de OpenRouter en `.env.local`; las otras dos son
+opcionales pero recomendables:
 
 ```env
 OPENROUTER_API_KEY=tu_api_key
+PAGESPEED_API_KEY=clave_de_google   # sin ella, PageSpeed responde 429 a menudo
+GITHUB_TOKEN=token_solo_lectura     # sin él, 60 consultas a GitHub por hora y por IP
 ```
 
 Y ya:
@@ -70,6 +120,21 @@ npm run dev
 
 En [http://localhost:3000](http://localhost:3000).
 
+## Pruebas
+
+```bash
+npm test            # unidad (node --test): mercado, perfil, GitHub, nota
+npm run lint
+npm run typecheck
+npm run build
+BASE_URL=http://localhost:3000 npm run e2e   # con la app arrancada
+```
+
+El e2e recorre las cinco pestañas en 360 px y en escritorio con un informe
+ficticio, comprueba que nada se sale de su contenedor y que el salario no se
+envía. La CI (`.github/workflows/ci.yml`) lo pasa todo en cada subida y guarda
+las capturas.
+
 ## Despliegue
 
 Va en Vercel conectando el repositorio, pero con un aviso: el plan gratuito
@@ -77,10 +142,9 @@ limita el paquete a 50 MB y la ejecución a 10 segundos, y Chromium no siempre
 entra ahí. Si no consigue levantar el navegador, la aplicación sigue en pie y
 devuelve Lighthouse (vía PageSpeed API) y el diagnóstico.
 
-Ojo con eso al leer el informe: ahora mismo, cuando el navegador no arranca,
-las pruebas de interacción salen con cero hallazgos, que es lo mismo que
-devuelve un sitio impecable. Está pendiente distinguir "no se pudo ejecutar" de
-"no hay nada que arreglar" (ver `AGENTS.md`).
+Cuando el navegador no arranca, las pruebas de interacción salen «sin
+comprobar» y la nota de la web no resta lo que no se miró. Si PageSpeed no
+responde, Lighthouse sale «sin medir»: antes se rellenaba con cifras inventadas.
 
 Para tener las 36 comprobaciones siempre, la API va en un VPS propio con
 Coolify, donde Chromium no tiene límite de tiempo.

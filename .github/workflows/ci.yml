@@ -1,0 +1,38 @@
+# Calidad en cada subida: lint, tipos, unidad, build y e2e en móvil y escritorio.
+# El e2e sustituye la API por un informe ficticio: no llama a PageSpeed, GitHub
+# ni OpenRouter, así que no necesita claves.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Chromium para el e2e
+        run: npx playwright install --with-deps chromium
+      - name: E2E (360 px y escritorio)
+        run: |
+          npm start -- -p 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/ > /dev/null && break; sleep 1; done
+          BASE_URL=http://localhost:3000 npm run e2e
+      - name: Capturas del e2e
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-e2e
+          path: e2e/out/
+          retention-days: 7
