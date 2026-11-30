@@ -1,0 +1,167 @@
+'use client';
+
+import type { AuditReport } from '@/lib/types';
+import { EXP_LABELS, ENGLISH_LABELS, type MarketData, type MarketReading } from '@/lib/market';
+import { fmtEur, fmtX } from '@/lib/format';
+import { Icon } from './Icon';
+import { VerdictTag } from './MarketTab';
+
+export interface FichaItem {
+  title: string;
+  detail: string;
+  origin: 'web' | 'perfil' | 'mercado';
+}
+
+// Lo que más suma, en orden: lo roto de la web, lo que falla del perfil (por
+// peso), y lo que proponen los datos de mercado.
+export function fichaItems(report: AuditReport, reading: MarketReading | null): FichaItem[] {
+  const items: FichaItem[] = [];
+  if (report.scraperRan !== false) {
+    if (report.links.broken) items.push({ origin: 'web', title: `Arregla ${report.links.broken} enlace${report.links.broken === 1 ? '' : 's'} roto${report.links.broken === 1 ? '' : 's'}`, detail: 'Un enlace roto a un proyecto es una puerta cerrada.' });
+    if (report.buttons.broken) items.push({ origin: 'web', title: `Agranda ${report.buttons.broken} botón${report.buttons.broken === 1 ? '' : 'es'}`, detail: 'Bajan de 44×44 px: en el móvil no se dejan pulsar.' });
+  }
+  const checks = report.profile?.checks ?? [];
+  const order = { fail: 0, warn: 1, ok: 2, skip: 3 } as const;
+  for (const c of [...checks].filter((c) => c.fix && (c.status === 'fail' || c.status === 'warn')).sort((a, b) => order[a.status] - order[b.status] || b.weight - a.weight)) {
+    items.push({ origin: 'perfil', title: c.label, detail: c.fix! });
+  }
+  for (const s of reading?.suggestions ?? []) items.push({ origin: 'mercado', title: s.title, detail: s.detail });
+  return items;
+}
+
+export function fichaMarkdown(report: AuditReport, reading: MarketReading | null, data: MarketData, name: string | null): string {
+  const host = new URL(report.url).hostname;
+  const lines = [
+    `# Ficha de ${name || host}`,
+    '',
+    `- Web: ${report.url}`,
+    `- Fecha: ${new Date(report.timestamp).toLocaleDateString('es-ES')}`,
+    `- Salud de la web: ${report.overallScore ?? 'sin medir'}${report.overallScore != null ? '/100' : ''}`,
+    `- Salud del perfil: ${report.profile?.score ?? 'sin medir'}${report.profile?.score != null ? '/100' : ''}`,
+  ];
+  if (reading) {
+    const q = reading.salary.earn;
+    lines.push(
+      `- Rol: ${reading.role.name} · ${EXP_LABELS[reading.experience.bucket]}`,
+      `- Tensión del rol: ${reading.role.tension != null ? `${fmtX(reading.role.tension)} (ofertas / talento)` : 'sin dato'}`,
+      q ? `- Lo que cobra hoy tu casilla: ${fmtEur(q[1])} – ${fmtEur(q[3])} (P25–P75), mediana ${fmtEur(q[2])}` : '- Lo que cobra hoy tu casilla: sin dato',
+      `- Mediana ofertada de tu nivel: ${fmtEur(reading.experience.levelMedian)}`,
+    );
+    if (reading.english.level != null) lines.push(`- Inglés: ${ENGLISH_LABELS[reading.english.level]}`);
+  }
+  lines.push('', '## Lo que más te suma', '');
+  fichaItems(report, reading)
+    .slice(0, 6)
+    .forEach((it, i) => lines.push(`${i + 1}. **${it.title}** (${it.origin}). ${it.detail}`));
+  lines.push(
+    '',
+    '---',
+    `Datos de mercado: ${data.meta.source} (${data.meta.url}), licencia ${data.meta.license}. FolioDoctor solo selecciona y cruza sus cifras; no las modifica.`,
+    'Generado con FolioDoctor · https://foliodoctor.alvarosolis.dev',
+  );
+  return lines.join('\n');
+}
+
+function Score({ label, value, foot }: { label: string; value: number | null; foot: string }) {
+  const cls = value == null ? 'skip' : value >= 80 ? 'ok' : value >= 50 ? 'warn' : 'fail';
+  return (
+    <div className={`ficha-score ${cls}`}>
+      <span className="ficha-score-value num">{value ?? '—'}</span>
+      <span className="ficha-score-label">{label}</span>
+      <span className="ficha-score-foot">{foot}</span>
+    </div>
+  );
+}
+
+export function FichaTab({ report, reading, data, salary }: { report: AuditReport; reading: MarketReading | null; data: MarketData; salary: number | null }) {
+  const name = report.profile?.inferred.name.value ?? null;
+  const host = new URL(report.url).hostname;
+  const items = fichaItems(report, reading).slice(0, 6);
+  const q = reading?.salary.earn ?? null;
+  const p = reading?.salary.yours?.percentile;
+
+  const download = () => {
+    const blob = new Blob([fichaMarkdown(report, reading, data, name)], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ficha-foliodoctor-${host}.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  return (
+    <div className="tab-panel-inner">
+      <article className="ficha" aria-label="Tu ficha">
+        <div className="ficha-head">
+          <div>
+            <span className="ficha-kicker">
+              <Icon name="id-card" size={16} /> Ficha FolioDoctor · {new Date(report.timestamp).toLocaleDateString('es-ES')}
+            </span>
+            <h2>{name || host}</h2>
+            <p className="ficha-sub">
+              {reading ? `${reading.role.name} · ${EXP_LABELS[reading.experience.bucket]}` : 'Rol y experiencia sin elegir'}
+              {reading?.city && ` · ${reading.city.name}`}
+            </p>
+          </div>
+        </div>
+
+        <div className="ficha-scores">
+          <Score label="Web" value={report.overallScore} foot={report.lighthouse.measured === false ? 'PageSpeed no respondió' : 'Lighthouse y navegador'} />
+          <Score label="Perfil" value={report.profile?.score ?? null} foot="proyectos, contacto, GitHub" />
+          <div className="ficha-score market">
+            <span className="ficha-score-value num">{reading?.role.tension != null ? fmtX(reading.role.tension) : '—'}</span>
+            <span className="ficha-score-label">Tensión del rol</span>
+            <span className="ficha-score-foot">{reading ? <VerdictTag verdict={reading.role.verdict} /> : 'elige tu rol en Mercado'}</span>
+          </div>
+        </div>
+
+        {reading && (
+          <div className="ficha-salary">
+            <div>
+              <span className="tile-label">Lo que cobra hoy tu casilla</span>
+              <span className="tile-value num">{q ? `${fmtEur(q[1])} – ${fmtEur(q[3])}` : '—'}</span>
+              <span className="tile-foot">{q ? `P25–P75 · mediana ${fmtEur(q[2])}` : 'muestra pequeña'}</span>
+            </div>
+            <div>
+              <span className="tile-label">{salary && p ? 'Tu posición' : 'Ofertas de tu nivel'}</span>
+              <span className="tile-value num">{salary && p ? (p.outside === 'below' ? '< P10' : p.outside === 'above' ? '> P90' : `P${p.p}`) : fmtEur(reading.experience.levelMedian)}</span>
+              <span className="tile-foot">{salary && p ? 'frente a tu rol y experiencia' : `mediana, nivel «${reading.experience.levelName}»`}</span>
+            </div>
+          </div>
+        )}
+
+        <section className="ficha-plan">
+          <h3>Lo que más te suma</h3>
+          {items.length ? (
+            <ol>
+              {items.map((it) => (
+                <li key={`${it.origin}-${it.title}`}>
+                  <span className={`origin ${it.origin}`}>{it.origin}</span>
+                  <b>{it.title}.</b> {it.detail}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>No hay nada urgente: tu web, tu perfil y tu stack están en buena forma.</p>
+          )}
+        </section>
+
+        <p className="ficha-foot small">
+          Datos de mercado: <a href={data.meta.url} target="_blank" rel="noopener noreferrer">{data.meta.source}</a>, licencia{' '}
+          <a href={data.meta.licenseUrl} target="_blank" rel="noopener noreferrer">{data.meta.license}</a>. FolioDoctor solo selecciona y cruza sus
+          cifras. Tu salario no sale de tu navegador.
+        </p>
+      </article>
+
+      <div className="button-group no-print">
+        <button type="button" className="action-btn" onClick={download}>
+          <Icon name="download" size={16} /> Descargar ficha (.md)
+        </button>
+        <button type="button" className="action-btn" onClick={() => window.print()}>
+          <Icon name="printer" size={16} /> Guardar PDF
+        </button>
+      </div>
+    </div>
+  );
+}

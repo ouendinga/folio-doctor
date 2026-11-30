@@ -16,3 +16,15 @@ test('con navegador: restas con tope', () => {
   assert.equal(computeWebScore({ lighthouse: lh, scraperRan: true, brokenLinks: 1, smallButtons: 0, consoleErrors: 0 }), 90);
   assert.equal(computeWebScore({ lighthouse: lh, scraperRan: true, brokenLinks: 99, smallButtons: 99, consoleErrors: 99 }), 25);
 });
+
+import { parseSalary } from '../src/lib/format.ts';
+
+test('salario escrito a mano', () => {
+  assert.equal(parseSalary('45k'), 45000);
+  assert.equal(parseSalary('45,5k'), 45500);
+  assert.equal(parseSalary('45.000 €'), 45000);
+  assert.equal(parseSalary('45000'), 45000);
+  assert.equal(parseSalary('1.200.000'), null); // fuera de rango
+  assert.equal(parseSalary('mucho'), null);
+  assert.equal(parseSalary(''), null);
+});

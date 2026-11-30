@@ -1,0 +1,182 @@
+'use client';
+
+import { useState } from 'react';
+import { EXP_LABELS, type MarketReading } from '@/lib/market';
+import { fmtEur, fmtPct, parseSalary } from '@/lib/format';
+import { Icon } from './Icon';
+
+// Escala común para la tira de percentiles: de 15.000 € al mayor de P90 y tu salario.
+function scale(values: number[]) {
+  const lo = 15000;
+  const hi = Math.max(...values) * 1.08;
+  return (v: number) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+}
+
+function PercentileStrip({ q, yours }: { q: number[]; yours: number | null }) {
+  const x = scale([...q, yours ?? 0]);
+  return (
+    <figure className="pct-strip">
+      <div className="pct-track" role="img" aria-label={`P10 ${fmtEur(q[0])}, P25 ${fmtEur(q[1])}, mediana ${fmtEur(q[2])}, P75 ${fmtEur(q[3])}, P90 ${fmtEur(q[4])}${yours ? `; tú ${fmtEur(yours)}` : ''}`}>
+        <span className="pct-wide" style={{ left: `${x(q[0])}%`, width: `${x(q[4]) - x(q[0])}%` }} />
+        <span className="pct-core" style={{ left: `${x(q[1])}%`, width: `${x(q[3]) - x(q[1])}%` }} />
+        <span className="pct-median" style={{ left: `${x(q[2])}%` }} />
+        {yours != null && (
+          <span className="pct-you" style={{ left: `${x(yours)}%` }}>
+            <em>Tú</em>
+          </span>
+        )}
+      </div>
+      <div className="pct-scale num">
+        <span>
+          P10<b>{fmtEur(q[0])}</b>
+        </span>
+        <span>
+          Mediana<b>{fmtEur(q[2])}</b>
+        </span>
+        <span>
+          P90<b>{fmtEur(q[4])}</b>
+        </span>
+      </div>
+      <figcaption className="small muted">
+        Franja oscura: del percentil 25 al 75 ({fmtEur(q[1])} a {fmtEur(q[3])}). Línea: la mediana de lo que se cobra hoy.
+      </figcaption>
+    </figure>
+  );
+}
+
+export function SalaryTab({ reading, salary, setSalary }: { reading: MarketReading; salary: number | null; setSalary: (n: number | null) => void }) {
+  const [raw, setRaw] = useState(salary ? String(salary) : '');
+  const s = reading.salary;
+  const yours = s.yours;
+  const mostCommon = s.mostCommonBand;
+
+  return (
+    <div className="tab-panel-inner">
+      <div className="panel-intro">
+        <div>
+          <h2>Cuánto cobra tu rol</h2>
+          <p>
+            {reading.role.name}, {EXP_LABELS[reading.experience.bucket].toLowerCase()}. Tu casilla es rol + experiencia: compárate con ella, no con
+            «la media del mercado».
+          </p>
+        </div>
+      </div>
+
+      <div className="stat-tiles">
+        <div className="tile">
+          <span className="tile-label">Lo que se cobra hoy (mediana)</span>
+          <span className="tile-value num">{s.earn ? fmtEur(s.earn[2]) : '—'}</span>
+          <span className="tile-foot">talento de tu casilla</span>
+        </div>
+        <div className="tile">
+          <span className="tile-label">Lo que se pide para cambiar</span>
+          <span className="tile-value num">{s.askMedian.value == null ? '—' : s.askMedian.openTop ? `más de ${fmtEur(s.askMedian.value)}` : fmtEur(s.askMedian.value)}</span>
+          <span className="tile-foot">mediana estimada en las franjas</span>
+        </div>
+        <div className="tile">
+          <span className="tile-label">Ofertas de tu nivel</span>
+          <span className="tile-value num">{fmtEur(reading.experience.levelMedian)}</span>
+          <span className="tile-foot">mediana, nivel «{reading.experience.levelName}»</span>
+        </div>
+        {reading.role.offerMedian != null && (
+          <div className="tile">
+            <span className="tile-label">Ofertas de tu rol</span>
+            <span className="tile-value num">{fmtEur(reading.role.offerMedian)}</span>
+            <span className="tile-foot">mediana, todos los niveles</span>
+          </div>
+        )}
+      </div>
+
+      <section className="detail-section-card">
+        <h3>
+          <Icon name="wallet" /> Tu salario frente a tu casilla
+        </h3>
+        <label className="field salary-field">
+          <span>Tu salario bruto anual (opcional)</span>
+          <input
+            inputMode="decimal"
+            placeholder="p. ej. 42.000 o 42k"
+            value={raw}
+            onChange={(e) => {
+              setRaw(e.target.value);
+              setSalary(parseSalary(e.target.value));
+            }}
+          />
+          <span className="field-hint">
+            <Icon name="lock" size={12} /> Se calcula en tu navegador: no se envía ni se guarda.
+          </span>
+        </label>
+        {s.earn ? (
+          <>
+            <PercentileStrip q={s.earn} yours={yours?.value ?? null} />
+            {yours?.percentile && (
+              <p className="verdict-line">
+                {yours.percentile.outside === 'below'
+                  ? 'Cobras menos que el 90 % de los perfiles como el tuyo.'
+                  : yours.percentile.outside === 'above'
+                    ? 'Cobras más que el 90 % de los perfiles como el tuyo.'
+                    : `Cobras más que el ${yours.percentile.p} % de los perfiles como el tuyo.`}
+              </p>
+            )}
+            {raw && !salary && <p className="note">No entiendo esa cifra: escribe algo como 42000, 42.000 o 42k.</p>}
+          </>
+        ) : (
+          <p className="note">
+            <Icon name="info" size={14} /> Manfred no da percentiles para tu rol con tan poca experiencia: la muestra es pequeña.
+          </p>
+        )}
+      </section>
+
+      {s.askPcts.length > 0 && (
+        <section className="detail-section-card">
+          <h3>
+            <Icon name="briefcase" /> Cuánto pide tu casilla para cambiar de trabajo
+          </h3>
+          <ul className="band-chart" aria-label="Porcentaje del talento que pide cada franja salarial">
+            {s.bands.map((b, i) => (
+              <li key={b} className={i === mostCommon ? 'top' : ''}>
+                <span className="band-name num">{b}</span>
+                <span className="band-track">
+                  <span className="band-fill" style={{ width: `${s.askPcts[i]}%` }} />
+                </span>
+                <span className="band-value num">{fmtPct(s.askPcts[i])}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="small">
+            La franja más habitual es <b className="num">{s.bands[mostCommon]} €</b>; el <b className="num">{fmtPct(s.askOver50kPct)}</b> pide más de
+            50.000 €.
+          </p>
+        </section>
+      )}
+
+      <section className="detail-section-card">
+        <h3>
+          <Icon name="trending-up" /> Lo que cambia el tipo de empresa
+        </h3>
+        <p className="small muted">
+          Salario base orientativo de un perfil <b>senior</b> según el tipo de empresa (análisis hexamodal de Manfred). No está ajustado a tu
+          experiencia: es la referencia para saber en qué liga juegas.
+        </p>
+        <div className="tier-list">
+          {reading.tiers.map((t) => (
+            <div key={t.tier} className="tier-row">
+              <span className="tier-name">
+                <b className="num">{t.tier}</b> {t.name}
+              </span>
+              <span className="num">
+                {fmtEur(t.lo)} – {fmtEur(t.hi)} <span className="muted">· típico {fmtEur(t.mid)}</span>
+                {t.withVariable && (
+                  <span className="muted">
+                    {' '}
+                    · con variable {fmtEur(t.withVariable[0])} – {fmtEur(t.withVariable[1])}
+                  </span>
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

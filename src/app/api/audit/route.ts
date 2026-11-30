@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
     try {
       new URL(targetUrl);
-    } catch (e) {
+    } catch {
       return NextResponse.json({ error: 'URL inválida' }, { status: 400 });
     }
 
@@ -117,8 +117,8 @@ export async function POST(req: NextRequest) {
     console.log(`[FolioDoctor] Auditoría completada con éxito. ID: ${id}, Puntuación: ${overallScore}`);
 
     return NextResponse.json(report);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[FolioDoctor] Error crítico en la auditoría:', error);
-    return NextResponse.json({ error: error?.message || 'Error interno del servidor en la auditoría' }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Error interno del servidor en la auditoría' }, { status: 500 });
   }
 }

@@ -122,7 +122,7 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
       let resolvedUrl = href;
       try {
         resolvedUrl = new URL(href, targetUrl).toString();
-      } catch (e) {
+      } catch {
         // Not a parseable URL (e.g. mailto:, tel:, #)
         if (href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('#')) {
           return { url: href, text, status: 'Protocolo', ok: true, type: 'internal' as const };
@@ -161,11 +161,11 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
           ok: response.ok || (response.status >= 200 && response.status < 400) || response.status === 999,
           type: linkType
         };
-      } catch (e: any) {
+      } catch (e: unknown) {
         return {
           url: resolvedUrl,
           text,
-          status: e?.message || 'Error de red',
+          status: e instanceof Error ? e.message : 'Error de red',
           ok: false,
           type: linkType
         };
@@ -184,7 +184,7 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
       try {
         const boundingBox = await btn.boundingBox();
         const text = (await btn.innerText() || await btn.getAttribute('value') || await btn.getAttribute('title') || 'Botón sin texto').trim();
-        const tag = (await btn.evaluate(node => node.tagName)) as any;
+        const tag = (await btn.evaluate(node => node.tagName)) as ButtonAuditResult['tag'];
 
         const issues: string[] = [];
         let hasHover = false;
@@ -212,7 +212,7 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
           try {
             await btn.hover({ timeout: 1000 });
             hasHover = true;
-          } catch (e) {
+          } catch {
             issues.push('No se pudo simular hover (puede estar obstruido por otro elemento).');
             hasHover = false;
           }

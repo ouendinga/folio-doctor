@@ -177,8 +177,6 @@ export function validateLlmProfile(raw: LlmProfileRaw, pageText: string, current
   return { name, role, years, city, english, modality, projects };
 }
 
-const SOCIAL = /(^|\.)(linkedin\.com|twitter\.com|x\.com|instagram\.com|facebook\.com|youtube\.com|tiktok\.com|dribbble\.com|behance\.net|medium\.com|dev\.to)$/i;
-
 export interface LinkLike {
   url: string;
   text: string;

@@ -241,7 +241,7 @@ export interface MarketReading {
     englishAsk: number | null; // mediana que pide tu tramo con tu nivel de inglés
     yours: { value: number; percentile: { p: number; outside: 'below' | 'above' | null } | null } | null;
   };
-  city: { name: string; offers: number; median: number | null; sharePct: number } | null;
+  city: { name: string; offers: number; median: number | null } | null;
   english: { level: EnglishLevel | null; writtenInEnglishPct: number; asksEnglishPct: number; noEnglishPct: number; medians: [number, number, number] };
   modality: { yours: Modality | null; talentPrefPct: Record<Modality, number>; offersPct: Record<Modality, number>; offersMedian: Record<Modality, number> };
   stack: TechReading[];
@@ -310,10 +310,7 @@ export function readMarket(data: MarketData, profile: MarketProfile): MarketRead
   let city: MarketReading['city'] = null;
   if (profile.city) {
     const row = offers.cities.find((c) => norm(c[0]) === norm(profile.city!));
-    if (row) {
-      const total = offers.cities.reduce((a, c) => a + c[1], 0);
-      city = { name: row[0], offers: row[1], median: row[2], sharePct: Math.round((row[1] / total) * 1000) / 10 };
-    }
+    if (row) city = { name: row[0], offers: row[1], median: row[2] };
   }
 
   // Inglés y modalidad

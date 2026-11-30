@@ -5,6 +5,9 @@ export async function fetchLighthouseScores(targetUrl: string): Promise<Lighthou
   const params = new URLSearchParams();
   params.append('url', targetUrl);
   categories.forEach(cat => params.append('category', cat.toUpperCase()));
+  // Sin clave, Google comparte un cupo mínimo entre todos y responde 429 a
+  // menudo (medido el 30-11-2026). Con PAGESPEED_API_KEY el cupo es propio.
+  if (process.env.PAGESPEED_API_KEY) params.append('key', process.env.PAGESPEED_API_KEY);
   
   // Use public endpoint
   const apiUrl = `https://pagespeedonline.googleapis.com/pagespeedonline/v5/runPagespeed?${params.toString()}`;
