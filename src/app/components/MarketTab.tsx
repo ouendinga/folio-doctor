@@ -58,7 +58,7 @@ function stackGroups(data: MarketData): [string, string[]][] {
 }
 
 // Tramo de experiencia en un toque: es el único dato que casi ninguna web dice
-// y sin él no hay «tu casilla» de salario.
+// y sin él no hay «casilla» de salario.
 export function ExpPicker({ value, onPick }: { value: ExpBucket | null; onPick: (b: ExpBucket) => void }) {
   return (
     <div className="chip-row" role="group" aria-label="Años de experiencia">
@@ -104,7 +104,7 @@ export function MarketFormView({
       <details className="profile-details" open={!form.role}>
         <summary className="profile-bar">
           <span className="profile-bar-label">
-            <Icon name="user-round" size={16} /> Tu perfil
+            <Icon name="user-round" size={16} /> Perfil para el mercado
           </span>
           <span className="profile-chips">
             {profileSummary(form).map((c) => (
@@ -116,14 +116,14 @@ export function MarketFormView({
           <span className="summary-action">Ajustar</span>
         </summary>
         <p className="muted small">
-          Relleno lo que he podido deducir de tu web y tu GitHub. Si algo no cuadra, cámbialo: la lectura se recalcula al momento y nada de esto
-          se envía a ningún sitio.
+          Se rellena lo que se ha podido deducir de la web y del GitHub. Si algo no cuadra, se puede cambiar: la lectura se recalcula al momento
+          y nada de esto se envía a ningún sitio.
         </p>
         <div className="form-grid">
           <label className="field">
             <span>Rol</span>
             <select value={form.role ?? ''} onChange={(e) => set('role', e.target.value || null)}>
-              <option value="">Elige tu rol</option>
+              <option value="">Elegir rol</option>
               {roles.map((r) => (
                 <option key={r} value={r}>
                   {r}
@@ -135,7 +135,7 @@ export function MarketFormView({
           <label className="field">
             <span>Experiencia</span>
             <select value={form.exp ?? ''} onChange={(e) => set('exp', (e.target.value || null) as ExpBucket | null)}>
-              <option value="">Elige tu experiencia</option>
+              <option value="">Elegir experiencia</option>
               {EXP_BUCKETS.map((b) => (
                 <option key={b} value={b}>
                   {EXP_LABELS[b]}
@@ -167,7 +167,7 @@ export function MarketFormView({
             {hint('english')}
           </label>
           <label className="field">
-            <span>Modalidad que tienes</span>
+            <span>Modalidad</span>
             <select value={form.modality ?? ''} onChange={(e) => set('modality', (e.target.value || null) as Modality | null)}>
               <option value="">Sin indicar</option>
               {(Object.keys(MODALITY_LABELS) as Modality[]).map((m) => (
@@ -181,7 +181,7 @@ export function MarketFormView({
         </div>
         <div className="stack-picker">
           <span className="field-title">
-            Tu stack {hint('stack')}
+            Stack {hint('stack')}
           </span>
           {stackGroups(data).map(([group, names]) => (
             <div key={group} className="stack-group">
@@ -267,47 +267,47 @@ function MarketSummary({ reading, form, onExp }: { reading: MarketReading; form:
       {!form.exp && (
         <div className="ask-card">
           <p>
-            <b>Falta un dato: ¿cuántos años llevas?</b> Tu web no lo dice. Con él sale tu nivel, lo que cobra y pide tu casilla y si estás por
-            encima o por debajo.
+            <b>Falta un dato: los años de experiencia.</b> La web no lo dice. Con él sale el nivel, lo que cobra y pide su casilla y si un
+            salario queda por encima o por debajo.
           </p>
           <ExpPicker value={form.exp} onPick={onExp} />
         </div>
       )}
       <div className="stat-tiles">
         <div className="tile">
-          <span className="tile-label">Tu rol</span>
+          <span className="tile-label">Rol</span>
           <span className="tile-value">{r ? (r.tension != null ? fmtX(r.tension) : '—') : '—'}</span>
           <span className="tile-foot">
-            {r ? (r.verdict ? `${VERDICT[r.verdict].label.toLowerCase()} · ${r.name}` : `${r.name}: las ofertas no lo separan`) : 'elige tu rol'}
+            {r ? (r.verdict ? `${VERDICT[r.verdict].label.toLowerCase()} · ${r.name}` : `${r.name}: las ofertas no lo separan`) : 'sin rol elegido'}
           </span>
         </div>
         <div className="tile">
-          <span className="tile-label">Tu stack</span>
+          <span className="tile-label">Stack</span>
           <span className="tile-value">
             {s.hot.length} <span className="tile-of">de {reading.stack.length}</span>
           </span>
           <span className="tile-foot">
             {reading.stack.length
               ? `con más ofertas que gente${s.hot[0] ? ` (sobre todo ${s.hot.slice(0, 2).map((t) => t.name).join(' y ')})` : ''}`
-              : 'elige tus tecnologías'}
+              : 'sin tecnologías elegidas'}
           </span>
         </div>
         <div className="tile">
-          <span className="tile-label">{reading.city ? reading.city.name : 'Tu ciudad'}</span>
+          <span className="tile-label">{reading.city ? reading.city.name : 'Ciudad'}</span>
           <span className="tile-value">{reading.city ? reading.city.offers.toLocaleString('es-ES') : '—'}</span>
           <span className="tile-foot">
             {reading.city
               ? `ofertas en 12 meses${reading.city.median != null ? ` · mediana ${fmtEur(reading.city.median)}` : ''}`
               : form.city
                 ? 'el informe no separa esta ciudad'
-                : 'indica tu ciudad'}
+                : 'sin ciudad indicada'}
           </span>
         </div>
       </div>
       {reading.suggestions.length > 0 && (
         <section className="detail-section-card">
           <h3>
-            <Icon name="star" /> Lo que más te movería
+            <Icon name="star" /> Lo que más mejoraría el perfil
           </h3>
           <ol className="advice-list">
             {reading.suggestions.map((s) => (
@@ -335,7 +335,7 @@ function RolesSection({ data, role }: { data: MarketData; role: string | null })
           <li key={r.role} className={r.role === role ? 'yours' : ''}>
             <span className="board-name">
               {r.role}
-              {r.role === role && <em className="you-tag">tú</em>}
+              {r.role === role && <em className="you-tag">perfil</em>}
             </span>
             <TensionBar t={r.tension} verdict={r.verdict} />
             <span className="board-value num">{fmtX(r.tension)}</span>
@@ -353,7 +353,7 @@ function TechRow({ t, mine }: { t: TechReading; mine: boolean }) {
     <li className={mine ? 'yours' : ''}>
       <span className="board-name">
         {t.name}
-        {mine && <em className="you-tag">tú</em>}
+        {mine && <em className="you-tag">perfil</em>}
       </span>
       <TensionBar t={t.tension} verdict={t.verdict} />
       <span className="board-value num">{fmtX(t.tension)}</span>
@@ -376,24 +376,24 @@ function StackSection({ data, reading }: { data: MarketData; reading: MarketRead
   return (
     <Section
       icon="trending-up"
-      title="Tu stack frente a lo que se pide"
+      title="Stack frente a lo que se pide"
       intro="Para cada tecnología: tensión (ofertas ÷ talento), % de ofertas que la piden y puntos ganados o perdidos en un año."
     >
       {yours.length ? (
-        <ul className="board" aria-label="Tus tecnologías">
+        <ul className="board" aria-label="Tecnologías del perfil">
           {yours.map((t) => (
             <TechRow key={t.name} t={t} mine />
           ))}
         </ul>
       ) : (
         <p className="note">
-          <Icon name="info" size={14} /> No he deducido tecnologías: añádelas en «Tu perfil».
+          <Icon name="info" size={14} /> No se han deducido tecnologías: se pueden añadir en «Perfil para el mercado».
         </p>
       )}
       {missing.length > 0 && (
         <>
-          <h4 className="board-subtitle">Se piden más de lo que hay y no las tienes</h4>
-          <ul className="board" aria-label="Tecnologías con tensión que no tienes">
+          <h4 className="board-subtitle">Se piden más de lo que hay y no figuran en el perfil</h4>
+          <ul className="board" aria-label="Tecnologías con tensión que no figuran en el perfil">
             {missing.map((t) => (
               <TechRow key={t.name} t={t} mine={false} />
             ))}
@@ -421,7 +421,7 @@ function TrendsSection({ data, stack }: { data: MarketData; stack: string[] }) {
           </li>
         ))}
       </ul>
-      <p className="small muted">En negrita, las que ya tienes. Cifra a la derecha: puntos ganados; hoy la piden {rows.map(([n, o]) => `${canonicalTech(n)} ${fmtPct(o, 0)}`).slice(0, 3).join(', ')}…</p>
+      <p className="small muted">En negrita, las que ya figuran en el perfil. Cifra a la derecha: puntos ganados; hoy la piden {rows.map(([n, o]) => `${canonicalTech(n)} ${fmtPct(o, 0)}`).slice(0, 3).join(', ')}…</p>
     </Section>
   );
 }
@@ -459,11 +459,11 @@ function WorkSection({ reading }: { reading: MarketReading }) {
         El <b className="num">{fmtPct(english.writtenInEnglishPct)}</b> de las ofertas está escrita en inglés y otro{' '}
         <b className="num">{fmtPct(english.asksEnglishPct)}</b> lo pide; solo el <b className="num">{fmtPct(english.noEnglishPct)}</b> no lo menciona.
         Medianas: <b className="num">{fmtEur(english.medians[1])}</b> si piden inglés, <b className="num">{fmtEur(english.medians[2])}</b> si no.
-        {english.level != null && <> Tu nivel: {ENGLISH_LABELS[english.level]}.</>}
+        {english.level != null && <> Nivel de inglés: {ENGLISH_LABELS[english.level]}.</>}
       </p>
       {reading.salary?.englishAsk != null && (
         <p className="small">
-          Con tu nivel y tu experiencia, el talento pide de mediana <b className="num">{fmtEur(reading.salary.englishAsk)}</b>.
+          Con ese nivel y esa experiencia, el talento pide de mediana <b className="num">{fmtEur(reading.salary.englishAsk)}</b>.
         </p>
       )}
       <div className="mod-grid">
@@ -485,10 +485,10 @@ function ExperienceSection({ reading }: { reading: MarketReading }) {
   const e = reading.experience;
   if (!e) return null;
   return (
-    <Section icon="user-round" title={`Tu experiencia: ${EXP_LABELS[e.bucket].toLowerCase()}`}>
+    <Section icon="user-round" title={`Experiencia: ${EXP_LABELS[e.bucket].toLowerCase()}`}>
       <PairBars talent={e.talentPct} offers={e.offersPct} />
       <p className="small">
-        De las ofertas que piden años, el <b className="num">{fmtPct(e.offersPct)}</b> pide tu tramo. Equivale a nivel «{e.levelName}», con mediana
+        De las ofertas que piden años, el <b className="num">{fmtPct(e.offersPct)}</b> pide ese tramo. Equivale a nivel «{e.levelName}», con mediana
         ofertada de <b className="num">{fmtEur(e.levelMedian)}</b>.
       </p>
     </Section>

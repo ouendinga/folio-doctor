@@ -190,7 +190,7 @@ test('años por reglas: sin puesto que llegue a hoy, ni copyright, no hay años'
   assert.equal(yearsFromRules('Experiencia en React', 2026).value, null);
 });
 
-test('años: la cita de un testimonio no son tus años, y el «0» de «2015» no es un número', () => {
+test('años: la cita de un testimonio no son los años de la persona, y el «0» de «2015» no es un número', () => {
   const page = 'Midu\nTestimonios\n“Con más de 25 años de experiencia como programador backend, me encantó el curso” — Ana\nYo llevo 12 años programando';
   assert.equal(yearsFromRules(page, 2026).value, 12);
   assert.equal(yearsFromRules('“Más de 25 años de experiencia” — un alumno', 2026).value, null);

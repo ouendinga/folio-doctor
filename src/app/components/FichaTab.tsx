@@ -17,8 +17,8 @@ export interface FichaItem {
 export function fichaItems(report: AuditReport | null, profile: ProfileReport | null, reading: MarketReading | null): FichaItem[] {
   const items: FichaItem[] = [];
   if (report && report.scraperRan !== false) {
-    if (report.links.broken) items.push({ origin: 'web', title: `Arregla ${report.links.broken} enlace${report.links.broken === 1 ? '' : 's'} roto${report.links.broken === 1 ? '' : 's'}`, detail: 'Un enlace roto a un proyecto es una puerta cerrada.' });
-    if (report.buttons.broken) items.push({ origin: 'web', title: `Agranda ${report.buttons.broken} botón${report.buttons.broken === 1 ? '' : 'es'}`, detail: 'Bajan de 44×44 px: en el móvil no se dejan pulsar.' });
+    if (report.links.broken) items.push({ origin: 'web', title: `Arreglar ${report.links.broken} enlace${report.links.broken === 1 ? '' : 's'} roto${report.links.broken === 1 ? '' : 's'}`, detail: 'Un enlace roto a un proyecto es una puerta cerrada.' });
+    if (report.buttons.broken) items.push({ origin: 'web', title: `Agrandar ${report.buttons.broken} botón${report.buttons.broken === 1 ? '' : 'es'}`, detail: 'Bajan de 44×44 px: en el móvil no se dejan pulsar.' });
   }
   const checks = profile?.checks ?? [];
   const order = { fail: 0, warn: 1, ok: 2, skip: 3 } as const;
@@ -44,12 +44,12 @@ export function fichaMarkdown(url: string, report: AuditReport | null, profile: 
     lines.push(
       `- Rol: ${reading.role?.name ?? 'sin elegir'} · ${reading.experience ? EXP_LABELS[reading.experience.bucket] : 'experiencia sin indicar'}`,
       `- Tensión del rol: ${reading.role?.tension != null ? `${fmtX(reading.role.tension)} (ofertas / talento)` : 'sin dato'}`,
-      q ? `- Lo que cobra hoy tu casilla: ${fmtEur(q[1])} – ${fmtEur(q[3])} (P25–P75), mediana ${fmtEur(q[2])}` : '- Lo que cobra hoy tu casilla: sin dato',
+      q ? `- Lo que cobra hoy su casilla: ${fmtEur(q[1])} – ${fmtEur(q[3])} (P25–P75), mediana ${fmtEur(q[2])}` : '- Lo que cobra hoy su casilla: sin dato',
     );
-    if (reading.experience) lines.push(`- Mediana ofertada de tu nivel: ${fmtEur(reading.experience.levelMedian)}`);
+    if (reading.experience) lines.push(`- Mediana ofertada de su nivel: ${fmtEur(reading.experience.levelMedian)}`);
     if (reading.english.level != null) lines.push(`- Inglés: ${ENGLISH_LABELS[reading.english.level]}`);
   }
-  lines.push('', '## Lo que más te suma', '');
+  lines.push('', '## Lo que más suma', '');
   fichaItems(report, profile, reading)
     .slice(0, 6)
     .forEach((it, i) => lines.push(`${i + 1}. **${it.title}** (${it.origin}). ${it.detail}`));
@@ -111,7 +111,7 @@ export function FichaTab({
 
   return (
     <div className="tab-panel-inner">
-      <article className="ficha" aria-label="Tu ficha">
+      <article className="ficha" aria-label="Ficha">
         <div className="ficha-head">
           <div>
             <span className="ficha-kicker">
@@ -136,27 +136,27 @@ export function FichaTab({
           <div className="ficha-score market">
             <span className="ficha-score-value num">{reading?.role?.tension != null ? fmtX(reading.role.tension) : '—'}</span>
             <span className="ficha-score-label">Tensión del rol</span>
-            <span className="ficha-score-foot">{reading?.role ? <VerdictTag verdict={reading.role.verdict} /> : 'elige tu rol en Mercado'}</span>
+            <span className="ficha-score-foot">{reading?.role ? <VerdictTag verdict={reading.role.verdict} /> : 'sin rol elegido en Mercado'}</span>
           </div>
         </div>
 
         {reading && exp && (
           <div className="ficha-salary">
             <div>
-              <span className="tile-label">Lo que cobra hoy tu casilla</span>
+              <span className="tile-label">Lo que cobra hoy su casilla</span>
               <span className="tile-value num">{q ? `${fmtEur(q[1])} – ${fmtEur(q[3])}` : '—'}</span>
               <span className="tile-foot">{q ? `P25–P75 · mediana ${fmtEur(q[2])}` : 'muestra pequeña'}</span>
             </div>
             <div>
-              <span className="tile-label">{salary && p ? 'Tu posición' : 'Ofertas de tu nivel'}</span>
+              <span className="tile-label">{salary && p ? 'Posición del salario' : 'Ofertas de su nivel'}</span>
               <span className="tile-value num">{salary && p ? (p.outside === 'below' ? '< P10' : p.outside === 'above' ? '> P90' : `P${p.p}`) : fmtEur(exp.levelMedian)}</span>
-              <span className="tile-foot">{salary && p ? 'frente a tu rol y experiencia' : `mediana, nivel «${exp.levelName}»`}</span>
+              <span className="tile-foot">{salary && p ? 'frente a su rol y experiencia' : `mediana, nivel «${exp.levelName}»`}</span>
             </div>
           </div>
         )}
 
         <section className="ficha-plan">
-          <h3>Lo que más te suma</h3>
+          <h3>Lo que más suma</h3>
           {pending.web || pending.profile ? (
             <p className="note">
               <span className="spinner" aria-hidden="true" /> Falta {pending.web && pending.profile ? 'la web y el perfil' : pending.web ? 'la web' : 'el perfil'}: la lista se completa sola.
@@ -172,14 +172,14 @@ export function FichaTab({
               ))}
             </ol>
           ) : pending.web || pending.profile ? null : (
-            <p>No hay nada urgente: tu web, tu perfil y tu stack están en buena forma.</p>
+            <p>No hay nada urgente: la web, el perfil y el stack están en buena forma.</p>
           )}
         </section>
 
         <p className="ficha-foot small">
           Datos de mercado: <a href={data.meta.url} target="_blank" rel="noopener noreferrer">{data.meta.source}</a>, licencia{' '}
           <a href={data.meta.licenseUrl} target="_blank" rel="noopener noreferrer">{data.meta.license}</a>. FolioDoctor solo selecciona y cruza sus
-          cifras. Tu salario no sale de tu navegador.
+          cifras. El salario comparado no sale del navegador.
         </p>
       </article>
 

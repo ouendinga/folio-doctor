@@ -170,9 +170,9 @@
   {
    "id": "role-first-screen",
    "area": "web",
-   "label": "Se entiende a qué te dedicas al entrar",
+   "label": "Se entiende a qué se dedica al entrar",
    "status": "ok",
-   "detail": "Tu rol aparece en lo primero que se lee.",
+   "detail": "El rol aparece en lo primero que se lee.",
    "weight": 3
   },
   {
@@ -181,7 +181,7 @@
    "label": "Contacto directo",
    "status": "warn",
    "detail": "Hay página o formulario de contacto, pero no un correo a un clic.",
-   "fix": "Añade un enlace «mailto:» visible: quien recluta quiere escribirte sin rellenar formularios.",
+   "fix": "Añadir un enlace «mailto:» visible: quien recluta quiere escribir sin rellenar formularios.",
    "weight": 3
   },
   {
@@ -189,7 +189,7 @@
    "area": "web",
    "label": "Enlace a LinkedIn",
    "status": "ok",
-   "detail": "Enlazas tu perfil de LinkedIn.",
+   "detail": "Hay enlace al perfil de LinkedIn.",
    "weight": 1
   },
   {
@@ -213,7 +213,7 @@
    "area": "web",
    "label": "Enlace a GitHub",
    "status": "ok",
-   "detail": "Enlazas tu perfil o tus repositorios de GitHub.",
+   "detail": "Hay enlace al perfil o a los repositorios de GitHub.",
    "weight": 2
   },
   {
@@ -221,7 +221,7 @@
    "area": "web",
    "label": "Experiencia clara",
    "status": "ok",
-   "detail": "Se deduce que llevas unos 8 años.",
+   "detail": "Se deduce que lleva unos 8 años.",
    "weight": 2
   },
   {
@@ -251,10 +251,10 @@
   {
    "id": "gh-blog",
    "area": "github",
-   "label": "GitHub enlaza a tu web",
+   "label": "GitHub enlaza a la web",
    "status": "warn",
-   "detail": "El campo web de tu perfil está vacío.",
-   "fix": "Pon la dirección de tu portafolio en el campo «Website» de GitHub.",
+   "detail": "El campo web del perfil está vacío.",
+   "fix": "Poner la dirección del portafolio en el campo «Website» de GitHub.",
    "weight": 1
   },
   {
@@ -295,13 +295,13 @@
    "label": "Licencia en los repos",
    "status": "warn",
    "detail": "4 de 12 repos propios (33 %) declaran licencia.",
-   "fix": "Sin licencia, nadie puede reutilizar tu código legalmente: añade MIT o la que prefieras.",
+   "fix": "Sin licencia, nadie puede reutilizar el código legalmente: añadir MIT o la que se prefiera.",
    "weight": 1
   },
   {
    "id": "gh-coherence",
    "area": "github",
-   "label": "Lo que dices se ve en tu código",
+   "label": "Lo que dice la web se ve en el código",
    "status": "ok",
    "detail": "Coinciden: TypeScript, JavaScript, PHP, Python.",
    "weight": 2

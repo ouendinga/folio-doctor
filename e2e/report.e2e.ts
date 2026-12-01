@@ -89,7 +89,7 @@ for (const vp of VIEWPORTS) {
     await page.getByRole('tab', { name: /Perfil/ }).click();
     await page.getByText('Salud del perfil').waitFor();
     await page.getByText('Backend developer · Java y Kubernetes').waitFor(); // la cita se enseña
-    await page.getByText('Repos que enseñarías').waitFor();
+    await page.getByText('Repos destacados', { exact: true }).waitFor();
     await noHorizontalScroll(page, 'perfil');
     await page.screenshot({ path: new URL(`${vp.name}-2-perfil.png`, OUT).pathname, fullPage: true });
 
@@ -98,7 +98,7 @@ for (const vp of VIEWPORTS) {
     // Primero las conclusiones; el formulario, plegado en una línea de resumen
     await page.getByRole('heading', { name: 'Qué roles se buscan' }).waitFor();
     await page.locator('.profile-chip', { hasText: /\d+ tecnologías/ }).waitFor();
-    await page.locator('.board li.yours', { hasText: 'Kubernetes' }).getByText('2,0×').waitFor(); // tu stack, con su tensión
+    await page.locator('.board li.yours', { hasText: 'Kubernetes' }).getByText('2,0×').waitFor(); // stack del perfil, con su tensión
     await page.getByText('Ajustar', { exact: true }).click();
     const role = page.getByRole('combobox', { name: /^Rol/ });
     assert.equal(await role.inputValue(), 'Backend Developer');
@@ -121,8 +121,8 @@ for (const vp of VIEWPORTS) {
     await page.getByRole('heading', { name: 'Cuánto cobra Backend Developer' }).waitFor();
     await page.getByRole('heading', { name: 'Backend Developer según la experiencia' }).waitFor(); // los cuatro tramos
     assert.equal(await page.getByRole('button', { name: /De 5 a 9 años/ }).getAttribute('aria-pressed'), 'true');
-    await page.getByLabel(/Tu salario bruto anual/).fill('42k');
-    await page.getByText(/Cobras más que el \d+ % de los perfiles como el tuyo/).waitFor();
+    await page.getByLabel(/Salario bruto anual a comparar/).fill('42k');
+    await page.getByText(/Ese salario está por encima del \d+ % de los perfiles como este/).waitFor();
     assert.equal(calls, 0, 'el salario no debe salir del navegador');
     // Segunda fuente, con su muestra a la vista
     await page.getByRole('heading', { name: 'Segunda opinión' }).waitFor();
@@ -134,9 +134,9 @@ for (const vp of VIEWPORTS) {
 
     // 5 · Ficha
     await page.getByRole('tab', { name: /Ficha/ }).click();
-    await page.getByText('Lo que más te suma').waitFor();
-    await page.getByText(/Arregla 1 enlace roto/).waitFor();
-    await page.locator('.ficha').getByText(/Aprende /).first().waitFor(); // propuesta de mercado con su cifra
+    await page.getByText('Lo que más suma').waitFor();
+    await page.getByText(/Arreglar 1 enlace roto/).waitFor();
+    await page.locator('.ficha').getByText(/Aprender /).first().waitFor(); // propuesta de mercado con su cifra
     await page.getByRole('link', { name: 'CC BY-NC 4.0' }).first().waitFor(); // atribución visible
     await noHorizontalScroll(page, 'ficha');
     await page.screenshot({ path: new URL(`${vp.name}-5-ficha.png`, OUT).pathname, fullPage: true });
@@ -161,9 +161,9 @@ test('el perfil llega antes que la web y se puede usar mientras tanto', async ()
   await page.getByPlaceholder('https://tuportafolio.dev').fill('anaperez.example');
   await page.getByRole('button', { name: 'Analizar' }).click();
 
-  await page.getByText('Analizando tu web').waitFor();
-  await page.getByText('Tu perfil ya está listo.').waitFor();
-  await page.getByRole('button', { name: 'Ver tu perfil' }).click();
+  await page.getByText('Analizando la web').waitFor();
+  await page.getByText('El perfil ya está listo.').waitFor();
+  await page.getByRole('button', { name: 'Ver el perfil' }).click();
   await page.getByText('Salud del perfil').waitFor();
   await page.getByRole('tab', { name: /Mercado/ }).click();
   await page.getByRole('heading', { name: 'Qué roles se buscan' }).waitFor();
@@ -185,14 +185,14 @@ test('si el perfil tarda, el mercado se puede rellenar a mano', async () => {
   await page.getByPlaceholder('https://tuportafolio.dev').fill('anaperez.example');
   await page.getByRole('button', { name: 'Analizar' }).click();
   await page.getByRole('tab', { name: /Mercado/ }).click();
-  await page.getByRole('button', { name: 'Prefiero rellenarlo yo' }).click();
+  await page.getByRole('button', { name: 'Rellenar a mano' }).click();
   await page.getByRole('combobox', { name: /^Rol/ }).selectOption('Data Engineer');
   // Sin experiencia la lectura ya sale; la experiencia se pide en un toque
   await page.getByRole('heading', { name: 'Qué roles se buscan' }).waitFor();
-  await page.getByText('Falta un dato: ¿cuántos años llevas?').waitFor();
+  await page.getByText('Falta un dato: los años de experiencia').waitFor();
   await page.locator('.ask-card').getByRole('button', { name: 'De 2 a 4 años' }).click();
-  await page.getByRole('heading', { name: /Tu experiencia: de 2 a 4 años/ }).waitFor();
-  assert.equal(await page.getByText('Falta un dato: ¿cuántos años llevas?').count(), 0);
+  await page.getByRole('heading', { name: /Experiencia: de 2 a 4 años/ }).waitFor();
+  assert.equal(await page.getByText('Falta un dato: los años de experiencia').count(), 0);
   await page.getByRole('tab', { name: /Salario/ }).click();
   await page.getByRole('heading', { name: 'Data Engineer según la experiencia' }).waitFor();
   await page.close();

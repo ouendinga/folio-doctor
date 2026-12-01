@@ -56,7 +56,7 @@ el diagnóstico.
 
 - No pide registro, ni cuenta, ni correo: no hay nada que rellenar salvo la
   dirección que se quiere analizar.
-- No guarda cookies ni te sigue.
+- No guarda cookies ni rastrea a quien la usa.
 - No publica los informes en ninguna dirección pública.
 
 ## Quién lo hizo

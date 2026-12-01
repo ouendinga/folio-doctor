@@ -280,7 +280,7 @@ export function buildChecks(input: ChecksInput): ProfileCheck[] {
   if (!scraperRan) {
     // Sin navegador no hay texto ni enlaces: nada de esto se pudo mirar.
     for (const [id, label] of [
-      ['role-first-screen', 'Se entiende a qué te dedicas al entrar'],
+      ['role-first-screen', 'Se entiende a qué se dedica al entrar'],
       ['contact', 'Contacto directo'],
       ['projects', 'Proyectos enlazados'],
     ] as const) {
@@ -289,11 +289,11 @@ export function buildChecks(input: ChecksInput): ProfileCheck[] {
   } else {
     add(
       statesRoleEarly(pageText)
-        ? { id: 'role-first-screen', area: 'web', label: 'Se entiende a qué te dedicas al entrar', status: 'ok', detail: 'Tu rol aparece en lo primero que se lee.', weight: 3 }
+        ? { id: 'role-first-screen', area: 'web', label: 'Se entiende a qué se dedica al entrar', status: 'ok', detail: 'El rol aparece en lo primero que se lee.', weight: 3 }
         : {
-            id: 'role-first-screen', area: 'web', label: 'Se entiende a qué te dedicas al entrar', status: 'fail',
+            id: 'role-first-screen', area: 'web', label: 'Se entiende a qué se dedica al entrar', status: 'fail',
             detail: 'En los primeros 300 caracteres no aparece ningún rol (developer, backend, diseñador…).',
-            fix: 'Pon tu rol en el titular: «Backend developer · Java y AWS» dice más que «Hola, soy Ana».', weight: 3,
+            fix: 'Poner el rol en el titular: «Backend developer · Java y AWS» dice más que «Hola, soy Ana».', weight: 3,
           },
     );
 
@@ -303,21 +303,21 @@ export function buildChecks(input: ChecksInput): ProfileCheck[] {
       id: 'contact', area: 'web', label: 'Contacto directo',
       status: mailto ? 'ok' : contactPage ? 'warn' : 'fail',
       detail: mailto ? 'Hay un enlace de correo.' : contactPage ? 'Hay página o formulario de contacto, pero no un correo a un clic.' : 'No se ha encontrado ni correo ni página de contacto.',
-      fix: mailto ? undefined : 'Añade un enlace «mailto:» visible: quien recluta quiere escribirte sin rellenar formularios.', weight: 3,
+      fix: mailto ? undefined : 'Añadir un enlace «mailto:» visible: quien recluta quiere escribir sin rellenar formularios.', weight: 3,
     });
 
     const linkedin = links.some((l) => /linkedin\.com\/in\//i.test(l.url));
     add({
       id: 'linkedin', area: 'web', label: 'Enlace a LinkedIn', status: linkedin ? 'ok' : 'warn',
-      detail: linkedin ? 'Enlazas tu perfil de LinkedIn.' : 'No hay enlace a un perfil de LinkedIn.',
-      fix: linkedin ? undefined : 'Enlaza tu LinkedIn: es lo primero que se cruza con tu web.', weight: 1,
+      detail: linkedin ? 'Hay enlace al perfil de LinkedIn.' : 'No hay enlace a un perfil de LinkedIn.',
+      fix: linkedin ? undefined : 'Enlazar LinkedIn: es lo primero que se cruza con la web.', weight: 1,
     });
 
     const cv = links.some((l) => /\.pdf($|\?)/i.test(l.url) || /\b(cv|curr[ií]culum|resume|résumé)\b/i.test(l.text));
     add({
       id: 'cv', area: 'web', label: 'CV descargable', status: cv ? 'ok' : 'warn',
       detail: cv ? 'Hay un CV o un PDF enlazado.' : 'No se ha encontrado un CV descargable.',
-      fix: cv ? undefined : 'Enlaza tu CV en PDF: muchos procesos lo piden aunque tengas web.', weight: 1,
+      fix: cv ? undefined : 'Enlazar el CV en PDF: muchos procesos lo piden aunque haya web.', weight: 1,
     });
 
     const repoLinks = ownRepoLinks(links, github.username);
@@ -326,7 +326,7 @@ export function buildChecks(input: ChecksInput): ProfileCheck[] {
       id: 'projects', area: 'web', label: 'Proyectos enlazados',
       status: nProjects >= 3 ? 'ok' : nProjects > 0 ? 'warn' : 'fail',
       detail: `${nProjects} proyecto${nProjects === 1 ? '' : 's'} identificado${nProjects === 1 ? '' : 's'} en la web (${repoLinks.length} con enlace a su repositorio).`,
-      fix: nProjects >= 3 ? undefined : 'Enseña al menos tres proyectos, cada uno con demo y repositorio: es lo que se mira después del titular.',
+      fix: nProjects >= 3 ? undefined : 'Enseñar al menos tres proyectos, cada uno con demo y repositorio: es lo que se mira después del titular.',
       weight: 3,
     });
 
@@ -334,21 +334,21 @@ export function buildChecks(input: ChecksInput): ProfileCheck[] {
       const ghLinked = !!githubUserFromLinks(links.map((l) => l.url));
       add({
         id: 'github-link', area: 'web', label: 'Enlace a GitHub', status: ghLinked ? 'ok' : 'fail',
-        detail: ghLinked ? 'Enlazas tu perfil o tus repositorios de GitHub.' : 'No hay ningún enlace a GitHub.',
-        fix: ghLinked ? undefined : 'Enlaza tu GitHub desde la cabecera o el pie: en un perfil técnico se da por hecho.', weight: 2,
+        detail: ghLinked ? 'Hay enlace al perfil o a los repositorios de GitHub.' : 'No hay ningún enlace a GitHub.',
+        fix: ghLinked ? undefined : 'Enlazar GitHub desde la cabecera o el pie: en un perfil técnico se da por hecho.', weight: 2,
       });
     }
 
     add({
       id: 'experience', area: 'web', label: 'Experiencia clara', status: inferred.years.value != null ? 'ok' : 'warn',
-      detail: inferred.years.value != null ? `Se deduce que llevas unos ${inferred.years.value} años.` : 'No se deduce cuánta experiencia tienes.',
-      fix: inferred.years.value != null ? undefined : 'Pon fechas en tu experiencia o di cuántos años llevas: es lo primero que se filtra.', weight: 2,
+      detail: inferred.years.value != null ? `Se deduce que lleva unos ${inferred.years.value} años.` : 'No se deduce cuánta experiencia tiene.',
+      fix: inferred.years.value != null ? undefined : 'Poner fechas en la experiencia o indicar cuántos años lleva: es lo primero que se filtra.', weight: 2,
     });
 
     add({
       id: 'location', area: 'web', label: 'Ubicación o modalidad', status: inferred.city.value || inferred.modality.value ? 'ok' : 'warn',
-      detail: inferred.city.value ? `Se ve dónde estás (${inferred.city.value}).` : inferred.modality.value ? 'Dices en qué modalidad trabajas.' : 'No se ve dónde estás ni si trabajas en remoto.',
-      fix: inferred.city.value || inferred.modality.value ? undefined : 'Indica tu ciudad o «remoto desde España»: la mitad de las ofertas filtra por ubicación.', weight: 1,
+      detail: inferred.city.value ? `Se ve dónde está (${inferred.city.value}).` : inferred.modality.value ? 'Se indica en qué modalidad trabaja.' : 'No se ve dónde está ni si trabaja en remoto.',
+      fix: inferred.city.value || inferred.modality.value ? undefined : 'Indicar la ciudad o «remoto desde España»: la mitad de las ofertas filtra por ubicación.', weight: 1,
     });
   }
 
@@ -360,19 +360,19 @@ export function buildChecks(input: ChecksInput): ProfileCheck[] {
     add({
       id: 'gh-profile', area: 'github', label: 'Perfil de GitHub completo', status: filled === 3 ? 'ok' : filled === 2 ? 'warn' : 'fail',
       detail: `${filled} de 3 datos básicos rellenos (nombre, bio, ubicación).`,
-      fix: filled === 3 ? undefined : 'Rellena nombre, bio con tu rol y ubicación: GitHub es una segunda portada.', weight: 2,
+      fix: filled === 3 ? undefined : 'Rellenar nombre, bio con el rol y ubicación: GitHub es una segunda portada.', weight: 2,
     });
     add({
       id: 'gh-profile-readme', area: 'github', label: 'README de perfil', status: p.hasProfileReadme ? 'ok' : 'warn',
-      detail: p.hasProfileReadme ? 'Tienes README de perfil.' : 'No tienes README de perfil.',
-      fix: p.hasProfileReadme ? undefined : `Crea el repo «${github.username}» con un README: quién eres, qué haces y tus 3 proyectos.`, weight: 1,
+      detail: p.hasProfileReadme ? 'Hay README de perfil.' : 'No hay README de perfil.',
+      fix: p.hasProfileReadme ? undefined : `Crear el repo «${github.username}» con un README: quién es, qué hace y sus 3 proyectos.`, weight: 1,
     });
     const targetHost = hostOf(targetUrl);
     const blogHost = p.blog ? hostOf(p.blog.startsWith('http') ? p.blog : `https://${p.blog}`) : null;
     add({
-      id: 'gh-blog', area: 'github', label: 'GitHub enlaza a tu web', status: blogHost && targetHost && blogHost === targetHost ? 'ok' : 'warn',
-      detail: blogHost ? (blogHost === targetHost ? 'El campo web de GitHub apunta a tu portafolio.' : `El campo web apunta a ${blogHost}, no a esta web.`) : 'El campo web de tu perfil está vacío.',
-      fix: blogHost === targetHost ? undefined : 'Pon la dirección de tu portafolio en el campo «Website» de GitHub.', weight: 1,
+      id: 'gh-blog', area: 'github', label: 'GitHub enlaza a la web', status: blogHost && targetHost && blogHost === targetHost ? 'ok' : 'warn',
+      detail: blogHost ? (blogHost === targetHost ? 'El campo web de GitHub apunta al portafolio.' : `El campo web apunta a ${blogHost}, no a esta web.`) : 'El campo web del perfil está vacío.',
+      fix: blogHost === targetHost ? undefined : 'Poner la dirección del portafolio en el campo «Website» de GitHub.', weight: 1,
     });
     const lastPush = r.lastPushAt ? Date.parse(r.lastPushAt) : 0;
     const days = lastPush ? Math.round((now - lastPush) / 86400000) : null;
@@ -380,15 +380,15 @@ export function buildChecks(input: ChecksInput): ProfileCheck[] {
       id: 'gh-activity', area: 'github', label: 'Actividad reciente',
       status: r.activeLast90d > 0 ? 'ok' : days != null && days <= 365 ? 'warn' : 'fail',
       detail: r.activeLast90d > 0 ? `${r.activeLast90d} repositorio${r.activeLast90d === 1 ? '' : 's'} con cambios en los últimos 90 días.` : days != null ? `Último cambio hace ${days} días.` : 'Sin repositorios propios.',
-      fix: r.activeLast90d > 0 ? undefined : 'Un perfil parado parece abandonado: mantén vivo al menos un proyecto.', weight: 2,
+      fix: r.activeLast90d > 0 ? undefined : 'Un perfil parado parece abandonado: mantener vivo al menos un proyecto.', weight: 2,
     });
     const checked = r.top.filter((t) => t.hasReadme != null);
     const withReadme = checked.filter((t) => t.hasReadme).length;
     add({
-      id: 'gh-readmes', area: 'github', label: 'README en tus repos destacados',
+      id: 'gh-readmes', area: 'github', label: 'README en los repos destacados',
       status: !checked.length ? 'skip' : withReadme === checked.length ? 'ok' : withReadme * 2 >= checked.length ? 'warn' : 'fail',
       detail: checked.length ? `${withReadme} de ${checked.length} repos destacados tienen README.` : 'No se pudo mirar ningún README.',
-      fix: checked.length && withReadme < checked.length ? `Sin README: ${checked.filter((t) => !t.hasReadme).map((t) => t.name).join(', ')}. Explica qué es, cómo se arranca y una captura.` : undefined,
+      fix: checked.length && withReadme < checked.length ? `Sin README: ${checked.filter((t) => !t.hasReadme).map((t) => t.name).join(', ')}. Explicar qué es, cómo se arranca y añadir una captura.` : undefined,
       weight: checked.length ? 3 : 0,
     });
     const descPct = pct(r.withDescription, r.own);
@@ -401,22 +401,22 @@ export function buildChecks(input: ChecksInput): ProfileCheck[] {
     add({
       id: 'gh-demos', area: 'github', label: 'Demos enlazadas', status: !r.top.length ? 'skip' : demos >= 2 ? 'ok' : demos === 1 ? 'warn' : 'fail',
       detail: `${demos} de ${r.top.length} repos destacados enlazan una demo (campo «Website»).`,
-      fix: demos >= 2 ? undefined : 'Publica una demo de tus mejores proyectos y ponla en el campo «Website» del repo.', weight: r.top.length ? 2 : 0,
+      fix: demos >= 2 ? undefined : 'Publicar una demo de los mejores proyectos y ponerla en el campo «Website» del repo.', weight: r.top.length ? 2 : 0,
     });
     const licPct = pct(r.withLicense, r.own);
     add({
       id: 'gh-licenses', area: 'github', label: 'Licencia en los repos', status: !r.own ? 'skip' : licPct >= 50 ? 'ok' : r.withLicense > 0 ? 'warn' : 'fail',
       detail: `${r.withLicense} de ${r.own} repos propios (${licPct} %) declaran licencia.`,
-      fix: licPct >= 50 ? undefined : 'Sin licencia, nadie puede reutilizar tu código legalmente: añade MIT o la que prefieras.', weight: r.own ? 1 : 0,
+      fix: licPct >= 50 ? undefined : 'Sin licencia, nadie puede reutilizar el código legalmente: añadir MIT o la que se prefiera.', weight: r.own ? 1 : 0,
     });
     const webStack = new Set(inferred.stack.filter((s) => s.source === 'web').map((s) => s.name));
     const ghStack = stackFromGithubLanguages(r.languages);
     const common = ghStack.filter((s) => webStack.has(s));
     add({
-      id: 'gh-coherence', area: 'github', label: 'Lo que dices se ve en tu código',
+      id: 'gh-coherence', area: 'github', label: 'Lo que dice la web se ve en el código',
       status: !webStack.size || !ghStack.length ? 'skip' : common.length ? 'ok' : 'warn',
       detail: !webStack.size || !ghStack.length ? 'No hay stack suficiente en la web o en GitHub para compararlos.' : common.length ? `Coinciden: ${common.join(', ')}.` : `La web habla de ${[...webStack].slice(0, 4).join(', ')} y GitHub es sobre todo ${ghStack.slice(0, 3).join(', ')}.`,
-      fix: common.length || !webStack.size || !ghStack.length ? undefined : 'Destaca en GitHub algún proyecto con las tecnologías que vendes en la web.', weight: webStack.size && ghStack.length ? 2 : 0,
+      fix: common.length || !webStack.size || !ghStack.length ? undefined : 'Destacar en GitHub algún proyecto con las tecnologías que se venden en la web.', weight: webStack.size && ghStack.length ? 2 : 0,
     });
   } else if (codeRole) {
     const reason =

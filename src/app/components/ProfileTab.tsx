@@ -37,7 +37,7 @@ function CheckList({ checks }: { checks: ProfileCheck[] }) {
   );
 }
 
-const SOURCE_LABEL = { web: 'de tu web', github: 'de tu GitHub', reglas: 'por reglas, de tu web' } as const;
+const SOURCE_LABEL = { web: 'de la web', github: 'del GitHub', reglas: 'por reglas, de la web' } as const;
 
 function Evidence({ label, value, evidence, source }: { label: string; value: string | null; evidence: string | null; source: keyof typeof SOURCE_LABEL | null }) {
   return (
@@ -72,10 +72,10 @@ export function ProfileTab({ profile }: { profile: ProfileReport }) {
     <div className="tab-panel-inner">
       <div className="panel-intro">
         <div>
-          <h2>Tu perfil profesional</h2>
+          <h2>Perfil profesional</h2>
           <p>
-            Lo que ve quien te evalúa después del titular: si se entiende qué haces, si hay proyectos que enseñar y si tu
-            GitHub lo respalda. Son comprobaciones con regla fija; la IA solo propone datos y cada uno lleva su cita.
+            Lo que ve quien evalúa el portafolio después del titular: si se entiende a qué se dedica la persona, si hay proyectos que
+            enseñar y si su GitHub lo respalda. Son comprobaciones con regla fija; la IA solo propone datos y cada uno lleva su cita.
           </p>
         </div>
         <div className="mini-score">
@@ -90,7 +90,7 @@ export function ProfileTab({ profile }: { profile: ProfileReport }) {
 
       <section className="detail-section-card">
         <h3>
-          <Icon name="quote" /> Lo que se deduce de ti
+          <Icon name="quote" /> Lo que se deduce de la página
         </h3>
         <div className="evidence-list">
           <Evidence label="Nombre" {...inferred.name} />
@@ -122,15 +122,15 @@ export function ProfileTab({ profile }: { profile: ProfileReport }) {
         </div>
         {inferred.llm !== 'ok' && (
           <p className="note">
-            <Icon name="info" size={14} /> El modelo de lenguaje no respondió: el rol sale de reglas sobre tu texto y el resto queda
-            para que lo pongas tú en «Mercado».
+            <Icon name="info" size={14} /> El modelo de lenguaje no respondió: el rol sale de reglas sobre el texto de la web y el resto queda
+            para rellenarlo a mano en «Mercado».
           </p>
         )}
       </section>
 
       <section className="detail-section-card">
         <h3>
-          <Icon name="globe" /> Tu web como carta de presentación
+          <Icon name="globe" /> La web como carta de presentación
         </h3>
         <CheckList checks={webChecks} />
       </section>
@@ -162,7 +162,7 @@ export function ProfileTab({ profile }: { profile: ProfileReport }) {
             <CheckList checks={ghChecks} />
             {github.repos.top.length > 0 && (
               <>
-                <h4 className="sub-heading">Repos que enseñarías</h4>
+                <h4 className="sub-heading">Repos destacados</h4>
                 <ul className="repo-list">
                   {github.repos.top.map((r) => (
                     <li key={r.name} className="repo-item">
@@ -192,7 +192,7 @@ export function ProfileTab({ profile }: { profile: ProfileReport }) {
             <p className="note">
               <Icon name="info" size={14} />
               {github.status === 'not-linked'
-                ? 'No hay ningún GitHub enlazado en tu web. Si tienes uno, escríbelo al analizar y lo miro.'
+                ? 'No hay ningún GitHub enlazado en la web. Si existe uno, se puede escribir al analizar para que se mire.'
                 : github.status === 'not-found'
                   ? `No existe el usuario «${github.username}» en GitHub.`
                   : github.reason || 'No se pudo consultar GitHub.'}

@@ -6,7 +6,7 @@ import { fmtEur, fmtPct, parseSalary } from '@/lib/format';
 import { Icon } from './Icon';
 import { ExpPicker, type MarketForm } from './MarketTab';
 
-// Escala común para la tira de percentiles: de 15.000 € al mayor de P90 y tu salario.
+// Escala común para la tira de percentiles: de 15.000 € al mayor de P90 y el salario comparado.
 function scale(values: number[]) {
   const lo = 15000;
   const hi = Math.max(...values) * 1.08;
@@ -17,13 +17,13 @@ function PercentileStrip({ q, yours }: { q: number[]; yours: number | null }) {
   const x = scale([...q, yours ?? 0]);
   return (
     <figure className="pct-strip">
-      <div className="pct-track" role="img" aria-label={`P10 ${fmtEur(q[0])}, P25 ${fmtEur(q[1])}, mediana ${fmtEur(q[2])}, P75 ${fmtEur(q[3])}, P90 ${fmtEur(q[4])}${yours ? `; tú ${fmtEur(yours)}` : ''}`}>
+      <div className="pct-track" role="img" aria-label={`P10 ${fmtEur(q[0])}, P25 ${fmtEur(q[1])}, mediana ${fmtEur(q[2])}, P75 ${fmtEur(q[3])}, P90 ${fmtEur(q[4])}${yours ? `; salario comparado ${fmtEur(yours)}` : ''}`}>
         <span className="pct-wide" style={{ left: `${x(q[0])}%`, width: `${x(q[4]) - x(q[0])}%` }} />
         <span className="pct-core" style={{ left: `${x(q[1])}%`, width: `${x(q[3]) - x(q[1])}%` }} />
         <span className="pct-median" style={{ left: `${x(q[2])}%` }} />
         {yours != null && (
           <span className="pct-you" style={{ left: `${x(yours)}%` }}>
-            <em>Tú</em>
+            <em>Salario</em>
           </span>
         )}
       </div>
@@ -83,7 +83,7 @@ function SecondOpinionCard({ reading }: { reading: MarketReading }) {
       {(so.small || so.scope === 'todos') && (
         <p className="note">
           <Icon name="info" size={14} />
-          {so.scope === 'todos' ? 'No hay respuestas suficientes de tu rol: se compara con todos los perfiles de tu experiencia. ' : ''}
+          {so.scope === 'todos' ? 'No hay respuestas suficientes de ese rol: se compara con todos los perfiles de esa experiencia. ' : ''}
           {so.small ? `Solo ${c.n} respuestas: tómalo como orientación.` : ''}
         </p>
       )}
@@ -101,7 +101,7 @@ function OfficialCard({ off, salary }: { off: OfficialReading; salary: number | 
       <p className="small muted">
         <a href={ine.url} target="_blank" rel="noopener noreferrer">INE, Encuesta de Estructura Salarial {ine.year}</a>: ganancia bruta anual de toda
         la plantilla asalariada de «{ine.occupation.toLowerCase()}», también consultoras y pymes. No separa rol ni experiencia y llega con años de
-        retraso: sirve para situarte, no para afinar. Elaboración propia con datos extraídos del sitio web del INE: www.ine.es (
+        retraso: sirve para situar el salario, no para afinar. Elaboración propia con datos extraídos del sitio web del INE: www.ine.es (
         <a href={ine.licenseUrl} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>).
       </p>
       <div className="stat-tiles">
@@ -146,8 +146,8 @@ function OfficialCard({ off, salary }: { off: OfficialReading; salary: number | 
   );
 }
 
-// Tu rol en los cuatro tramos, con una escala común: se ve de un vistazo cuánto
-// sube con los años y dónde está tu tramo, aunque la web no diga cuántos llevas.
+// El rol en los cuatro tramos, con una escala común: se ve de un vistazo cuánto
+// sube con los años y dónde está su tramo, aunque la web no diga cuántos años tiene.
 function LadderSection({ data, role, exp, onExp }: { data: MarketData; role: string; exp: ExpBucket | null; onExp: (b: ExpBucket) => void }) {
   const steps = roleLadder(data, role);
   const all = steps.flatMap((s) => [...(s.earn ?? []), s.askMedian.value ?? 0, s.levelMedian]);
@@ -158,15 +158,15 @@ function LadderSection({ data, role, exp, onExp }: { data: MarketData; role: str
         <Icon name="wallet" /> {role} según la experiencia
       </h3>
       <p className="small muted">
-        Barra: lo que cobra hoy el talento de Manfred con tu rol (oscuro, del percentil 25 al 75; línea, la mediana). Punto azul: lo que pide para
-        cambiar de trabajo. Rombo naranja: la mediana que ofrecen las empresas a ese nivel (todas las ofertas, sin separar rol). Toca tu tramo.
+        Barra: lo que cobra hoy el talento de Manfred con ese rol (oscuro, del percentil 25 al 75; línea, la mediana). Punto azul: lo que pide para
+        cambiar de trabajo. Rombo naranja: la mediana que ofrecen las empresas a ese nivel (todas las ofertas, sin separar rol). Tocar un tramo lo selecciona.
       </p>
       <ul className="ladder">
         {steps.map((s) => (
           <li key={s.bucket} className={s.bucket === exp ? 'yours' : ''}>
             <button type="button" className="ladder-name" aria-pressed={s.bucket === exp} onClick={() => onExp(s.bucket)}>
               {EXP_LABELS[s.bucket]}
-              {s.bucket === exp && <em className="you-tag">tú</em>}
+              {s.bucket === exp && <em className="you-tag">perfil</em>}
             </button>
             <span className="ladder-track" role="img" aria-label={`${EXP_LABELS[s.bucket]}: ${s.earn ? `cobra de ${fmtEur(s.earn[1])} a ${fmtEur(s.earn[3])}, mediana ${fmtEur(s.earn[2])}` : 'sin percentiles'}; pide ${fmtEur(s.askMedian.value)}; se ofrece ${fmtEur(s.levelMedian)}`}>
               {s.earn && (
@@ -279,8 +279,8 @@ export function SalaryTab({
           <h2>{role ? `Cuánto cobra ${role}` : 'Cuánto se cobra en tech'}</h2>
           <p>
             {role
-              ? 'Tu casilla es rol + experiencia: compárate con ella, no con «la media del mercado».'
-              : 'Elige tu rol en Mercado para ver tu casilla; mientras, lo que sirve para cualquiera.'}
+              ? 'La casilla es rol + experiencia: la comparación vale con ella, no con «la media del mercado».'
+              : 'Con el rol elegido en Mercado aparece la casilla; mientras, lo que sirve para cualquiera.'}
           </p>
         </div>
       </div>
@@ -298,7 +298,7 @@ export function SalaryTab({
           <div className="tile">
             <span className="tile-label">Lo que se cobra hoy (mediana)</span>
             <span className="tile-value num">{s.earn ? fmtEur(s.earn[2]) : '—'}</span>
-            <span className="tile-foot">talento de tu casilla</span>
+            <span className="tile-foot">talento de su casilla</span>
           </div>
           <div className="tile">
             <span className="tile-label">Lo que se pide para cambiar</span>
@@ -306,13 +306,13 @@ export function SalaryTab({
             <span className="tile-foot">mediana estimada en las franjas</span>
           </div>
           <div className="tile">
-            <span className="tile-label">Ofertas de tu nivel</span>
+            <span className="tile-label">Ofertas de su nivel</span>
             <span className="tile-value num">{fmtEur(reading.experience.levelMedian)}</span>
             <span className="tile-foot">mediana, nivel «{reading.experience.levelName}»</span>
           </div>
           {reading.role?.offerMedian != null && (
             <div className="tile">
-              <span className="tile-label">Ofertas de tu rol</span>
+              <span className="tile-label">Ofertas de su rol</span>
               <span className="tile-value num">{fmtEur(reading.role.offerMedian)}</span>
               <span className="tile-foot">mediana, todos los niveles</span>
             </div>
@@ -322,10 +322,10 @@ export function SalaryTab({
 
       <section className="detail-section-card">
         <h3>
-          <Icon name="wallet" /> Tu salario frente a tu casilla
+          <Icon name="wallet" /> Salario frente a la casilla
         </h3>
         <label className="field salary-field">
-          <span>Tu salario bruto anual (opcional)</span>
+          <span>Salario bruto anual a comparar (opcional)</span>
           <input
             inputMode="decimal"
             placeholder="p. ej. 42.000 o 42k"
@@ -336,15 +336,15 @@ export function SalaryTab({
             }}
           />
           <span className="field-hint">
-            <Icon name="lock" size={12} /> Se calcula en tu navegador: no se envía ni se guarda.
+            <Icon name="lock" size={12} /> Se calcula en el navegador: no se envía ni se guarda.
           </span>
         </label>
-        {raw && !salary && <p className="note">No entiendo esa cifra: escribe algo como 42000, 42.000 o 42k.</p>}
+        {raw && !salary && <p className="note">Cifra no válida: probar con un formato como 42000, 42.000 o 42k.</p>}
         {!s ? (
           role ? (
             <div className="ask-card">
               <p>
-                <b>¿Cuántos años llevas?</b> Con tu tramo te sitúo frente a quien tiene tu rol y tu experiencia.
+                <b>Faltan los años de experiencia.</b> Con el tramo se sitúa el salario frente a quien tiene ese rol y esa experiencia.
               </p>
               <ExpPicker value={form.exp} onPick={onExp} />
             </div>
@@ -359,16 +359,16 @@ export function SalaryTab({
             {yours?.percentile && (
               <p className="verdict-line">
                 {yours.percentile.outside === 'below'
-                  ? 'Cobras menos que el 90 % de los perfiles como el tuyo.'
+                  ? 'Ese salario está por debajo del 90 % de los perfiles como este.'
                   : yours.percentile.outside === 'above'
-                    ? 'Cobras más que el 90 % de los perfiles como el tuyo.'
-                    : `Cobras más que el ${yours.percentile.p} % de los perfiles como el tuyo.`}
+                    ? 'Ese salario está por encima del 90 % de los perfiles como este.'
+                    : `Ese salario está por encima del ${yours.percentile.p} % de los perfiles como este.`}
               </p>
             )}
           </>
         ) : (
           <p className="note">
-            <Icon name="info" size={14} /> Manfred no da percentiles para tu rol con tan poca experiencia: la muestra es pequeña.
+            <Icon name="info" size={14} /> Manfred no da percentiles para ese rol con tan poca experiencia: la muestra es pequeña.
           </p>
         )}
       </section>
@@ -376,7 +376,7 @@ export function SalaryTab({
       {s && s.askPcts.length > 0 && (
         <section className="detail-section-card">
           <h3>
-            <Icon name="briefcase" /> Cuánto pide tu casilla para cambiar de trabajo
+            <Icon name="briefcase" /> Cuánto pide su casilla para cambiar de trabajo
           </h3>
           <ul className="band-chart" aria-label="Porcentaje del talento que pide cada franja salarial">
             {s.bands.map((b, i) => (
@@ -405,8 +405,8 @@ export function SalaryTab({
           <Icon name="trending-up" /> Lo que cambia el tipo de empresa
         </h3>
         <p className="small muted">
-          Salario base orientativo de un perfil <b>senior</b> según el tipo de empresa (análisis hexamodal de Manfred). No está ajustado a tu
-          experiencia: es la referencia para saber en qué liga juegas.
+          Salario base orientativo de un perfil <b>senior</b> según el tipo de empresa (análisis hexamodal de Manfred). No está ajustado a la
+          experiencia: es la referencia para saber en qué liga se juega.
         </p>
         <div className="tier-list">
           {reading.tiers.map((t) => (

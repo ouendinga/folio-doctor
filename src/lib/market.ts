@@ -79,7 +79,7 @@ export interface SecondOpinion {
   url: string;
   license: string;
   licenseUrl: string;
-  scope: 'rol' | 'todos'; // si no hay muestra de tu rol, la de todos los perfiles
+  scope: 'rol' | 'todos'; // si no hay muestra de ese rol, la de todos los perfiles
   cell: SoCell;
   small: boolean; // menos de 30 respuestas: orientativo
 }
@@ -277,14 +277,14 @@ export interface MarketReading {
   } | null;
   salary: {
     bands: string[];
-    askPcts: number[]; // % del talento de tu casilla que pide cada franja
+    askPcts: number[]; // % del talento de la casilla que pide cada franja
     mostCommonBand: number;
     askMedian: { value: number | null; openTop: boolean };
     askOver50kPct: number;
-    earn: number[] | null; // P10…P90 de lo que cobra hoy tu casilla
-    englishAsk: number | null; // mediana que pide tu tramo con tu nivel de inglés
+    earn: number[] | null; // P10…P90 de lo que cobra hoy la casilla
+    englishAsk: number | null; // mediana que pide el tramo con su nivel de inglés
     yours: { value: number; percentile: { p: number; outside: 'below' | 'above' | null } | null } | null;
-  } | null; // solo con rol y experiencia: es «tu casilla»
+  } | null; // solo con rol y experiencia: es «la casilla»
   city: { name: string; offers: number; median: number | null } | null;
   english: { level: EnglishLevel | null; writtenInEnglishPct: number; asksEnglishPct: number; noEnglishPct: number; medians: [number, number, number] };
   modality: { yours: Modality | null; talentPrefPct: Record<Modality, number>; offersPct: Record<Modality, number>; offersMedian: Record<Modality, number> };
@@ -340,7 +340,7 @@ export function readMarket(data: MarketData, profile: MarketProfile, extra: { so
   const li = exp ? LEVEL_FOR_BUCKET[exp] : null;
   const level = li != null ? offers.level[li] : null;
 
-  // Salario: tu casilla es rol + experiencia; sin las dos no hay casilla.
+  // Salario: la casilla es rol + experiencia; sin las dos no hay casilla.
   let salary: MarketReading['salary'] = null;
   if (role && exp && li != null) {
     const askPcts = talent.salary[exp]?.[role] ?? [];
@@ -431,7 +431,7 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
   const out: Suggestion[] = [];
   const mine = new Set(profile.stack.map(canonicalTech));
 
-  // 1. Tecnologías de tu área con más ofertas que talento que no tienes.
+  // 1. Tecnologías de su área con más ofertas que talento que no figuran en el perfil.
   const areas = profile.role ? (ROLE_AREAS[profile.role] ?? []) : [];
   const areaTechs = new Set(areas.flatMap((a) => (data.talent.techByArea[a] ?? []).map(([n]) => canonicalTech(n))));
   const hot = catalog
@@ -441,19 +441,19 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
   for (const t of hot) {
     out.push({
       id: `tech-${t.name}`,
-      title: `Aprende ${t.name}`,
+      title: `Aprender ${t.name}`,
       detail: `La piden el ${fmtPct(t.offersPct!)} de las ofertas y solo la usa el ${fmtPct(t.talentPct!)} del talento (${fmtX(t.tension!)}).`,
     });
   }
 
-  // 2. Lo que crece en las ofertas y no aparece en tu perfil.
+  // 2. Lo que crece en las ofertas y no aparece en el perfil.
   const rising = data.offers.skills
     .filter(([n, , trend]) => trend >= 2.5 && !mine.has(canonicalTech(n)) && !hot.some((h) => h.name === canonicalTech(n)))
     .slice(0, 1);
   for (const [n, offersPct, trend] of rising) {
     out.push({
       id: `trend-${n}`,
-      title: `Pon ${n} en tu perfil, si la usas`,
+      title: `Añadir ${n} al perfil, si se usa`,
       detail: `Aparece en el ${fmtPct(offersPct)} de las ofertas y ha ganado ${trend.toLocaleString('es-ES')} puntos en un año.`,
     });
   }
@@ -463,18 +463,18 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
     const [inEnglish, asks, none] = r.english.medians;
     out.push({
       id: 'english',
-      title: 'Sube tu inglés a C1',
+      title: 'Subir el inglés a C1',
       detail: `El ${fmtPct(r.english.writtenInEnglishPct)} de las ofertas está escrita en inglés y otro ${fmtPct(r.english.asksEnglishPct)} lo pide. Mediana ofertada: ${fmtEur(asks)} si piden inglés frente a ${fmtEur(none)} si no (las escritas en inglés, ${fmtEur(inEnglish)}, publican poco salario).`,
     });
   }
 
-  // 4. Salario por debajo de tu casilla.
+  // 4. Salario por debajo de la casilla.
   const y = r.salary?.yours;
   if (y?.percentile && y.percentile.p <= 25 && r.salary?.earn) {
     out.push({
       id: 'salary-low',
-      title: 'Revisa tu salario',
-      detail: `Con ${fmtEur(y.value)} estás ${y.percentile.outside === 'below' ? 'por debajo del percentil 10' : `en el percentil ${y.percentile.p}`} de lo que cobra hoy tu rol con tu experiencia (mediana ${fmtEur(r.salary.earn[2])}).`,
+      title: 'Revisar el salario',
+      detail: `Con ${fmtEur(y.value)} queda ${y.percentile.outside === 'below' ? 'por debajo del percentil 10' : `en el percentil ${y.percentile.p}`} de lo que cobra hoy ese rol con esa experiencia (mediana ${fmtEur(r.salary.earn[2])}).`,
     });
   }
 
@@ -482,17 +482,17 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
   if (r.role?.verdict === 'saturado') {
     out.push({
       id: 'role-saturated',
-      title: 'Tu rol tiene más talento que ofertas',
-      detail: `Es el ${fmtPct(r.role.talentPct!)} del talento y el ${fmtPct(r.role.offersPct!)} de las ofertas (${fmtX(r.role.tension!)}). Destaca con lo que te diferencia: proyectos con demo, especialidad o tecnologías con tensión.`,
+      title: 'El rol tiene más talento que ofertas',
+      detail: `Es el ${fmtPct(r.role.talentPct!)} del talento y el ${fmtPct(r.role.offersPct!)} de las ofertas (${fmtX(r.role.tension!)}). Lo que ayuda a destacar: proyectos con demo, especialidad o tecnologías con tensión.`,
     });
   }
 
   return out;
 }
 
-// ── Panorama: lo que no depende de ti ──
+// ── Panorama: lo que no depende del perfil ──
 // Sirve para situarse aunque falten datos del perfil, como el propio informe:
-// todos los roles, la escala de tu rol por experiencia y su evolución.
+// todos los roles, la escala del rol por experiencia y su evolución.
 
 export interface RoleRow {
   role: string; // rol del talento (encuesta)
@@ -528,14 +528,14 @@ export function rolesBoard(data: MarketData): RoleRow[] {
 
 export interface LadderStep {
   bucket: ExpBucket;
-  earn: number[] | null; // P10…P90 de lo que cobra hoy el talento de tu rol en ese tramo
+  earn: number[] | null; // P10…P90 de lo que cobra hoy el talento de ese rol en ese tramo
   askMedian: { value: number | null; openTop: boolean }; // lo que pide para cambiar
   levelName: string; // nivel equivalente en las ofertas (no separa rol)
   levelMedian: number;
 }
 
-// Tu rol en los cuatro tramos de experiencia: lo que cobra, lo que pide y lo
-// que se ofrece. No necesita saber tus años: los enseña todos.
+// El rol en los cuatro tramos de experiencia: lo que cobra, lo que pide y lo
+// que se ofrece. No necesita saber los años: los enseña todos.
 export function roleLadder(data: MarketData, role: string): LadderStep[] {
   const edges = bandEdges(data.talent.salaryBands);
   return EXP_BUCKETS.map((b) => {

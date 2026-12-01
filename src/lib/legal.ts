@@ -33,9 +33,9 @@ quien lo usa.
 Esto vale también para el informe: FolioDoctor abre la dirección que le pides,
 mide lo que puede medir y redacta un diagnóstico con ayuda de un modelo de
 lenguaje. Es una opinión automática y orientativa, no una auditoría certificada,
-y puede equivocarse. Las decisiones sobre tu web las tomas tú.
+y puede equivocarse. Las decisiones sobre la web analizada las toma quien la mantiene.
 
-Analiza solo páginas **tuyas o públicas** y que te parezca bien abrir con una
+Analiza solo páginas **propias o públicas** y que parezca bien abrir con una
 herramienta automática. No la uses para recorrer webs ajenas de forma masiva, ni
 contra páginas detrás de una contraseña, ni para nada que no harías tú a mano con
 el navegador abierto.
@@ -116,8 +116,8 @@ pasan cuatro cosas:
    datos que ya son públicos en GitHub; no se lee nada privado.
 4. Se envía a **OpenRouter** (openrouter.ai), que lo pasa a un modelo de
    lenguaje, el texto de la página (hasta 6.000 caracteres) y un resumen de los
-   hallazgos: para redactar el diagnóstico y para proponer tu rol, tu
-   experiencia, tu ciudad y tu nivel de inglés **tal como los dice la página**.
+   hallazgos: para redactar el diagnóstico y para proponer el rol, la
+   experiencia, la ciudad y el nivel de inglés **tal como los dice la página**.
    Cada propuesta solo se acepta si trae una cita literal de la página.
    OpenRouter y el modelo están fuera de la Unión Europea: ahí hay una
    transferencia internacional.
@@ -137,7 +137,7 @@ experiencia, ciudad, GitHub): se generan, viajan a tu navegador y el servidor no
 se queda copia. Si recargas la página, desaparecen.
 
 ⚠️ Ten en cuenta una cosa: si la página que analizas tiene datos personales
-—tu nombre, tu correo o tu teléfono en tu propio portafolio, por ejemplo—, esos
+—el nombre, el correo o el teléfono de la persona en su portafolio, por ejemplo—, esos
 datos viajan a Google y a OpenRouter como parte del análisis, igual que si se los
 pegaras tú. Por eso no se analizan páginas privadas.
 

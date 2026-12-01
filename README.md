@@ -1,17 +1,17 @@
 # FolioDoctor
 
-**Abre tu portafolio en un navegador de verdad, lo usa, y te dice qué arreglar primero. Después valora tu perfil y tu GitHub, y te sitúa en el mercado tech español: cuánto cobra tu rol y qué te suma.**
+**Abre un portafolio en un navegador de verdad, lo usa, y dice qué arreglar primero. Después valora el perfil y el GitHub de la persona, y lo sitúa en el mercado tech español: cuánto cobra su rol y qué le suma.**
 
 ### → Funcionando, sin instalar nada: **[foliodoctor.alvarosolis.dev](https://foliodoctor.alvarosolis.dev)**
 
 Un portafolio no se juega su suerte en el Lighthouse. Se la juega en los diez
-segundos que dura la primera visita: si se entiende a qué te dedicas, si el
-botón de contacto se puede pulsar con el pulgar, si el enlace al proyecto del
-que estás orgulloso sigue vivo.
+segundos que dura la primera visita: si se entiende a qué se dedica la persona, si
+el botón de contacto se puede pulsar con el pulgar, si el enlace a su proyecto
+más orgulloso sigue vivo.
 
 Nada de eso lo mide una métrica estática. Hay que abrir la página y probarla,
 que es lo que hace esto: levanta Chromium, recorre el sitio, pulsa cosas y
-devuelve una lista de lo que falla ordenada por lo que te cuesta oportunidades.
+devuelve una lista de lo que falla ordenada por lo que cuesta en oportunidades.
 
 La metáfora médica no es decorativa: el informe separa lo que hay que operar
 hoy de lo que puede esperar a la próxima revisión.
@@ -24,7 +24,7 @@ leyendo el DOM y los datos de Lighthouse; los dos últimos exigen un navegador.
 | Área | Qué mira |
 |---|---|
 | Diseño | Unicidad, márgenes y espaciado, saturación visual, modo claro/oscuro nativo, favicon |
-| Mensaje y CTA | Si se entiende tu profesión al entrar, orden cronológico inverso de la experiencia, densidad de texto, coherencia del botón |
+| Mensaje y CTA | Si se entiende la profesión al entrar, orden cronológico inverso de la experiencia, densidad de texto, coherencia del botón |
 | SEO y accesibilidad | Contraste legible, robots.txt y sitemap, multi-idioma, OpenGraph, WCAG |
 | Rendimiento y seguridad | Peso de recursos, responsive real, HTTPS, errores JavaScript en consola |
 | Interacción (Playwright) | Ver abajo |
@@ -49,25 +49,25 @@ cinco pasos, como una consulta: **Web · Perfil · Mercado · Salario · Ficha**
 
 | Dónde | Qué mira |
 |---|---|
-| Tu web | Si se entiende tu rol en lo primero que se lee, correo a un clic, LinkedIn, CV, al menos tres proyectos, enlace a GitHub, experiencia y ubicación |
-| GitHub | Perfil completo, README de perfil, que enlace a tu web, actividad en 90 días, README, descripción, demo y licencia en tus repos destacados, y si el stack que vendes en la web se ve en tu código |
+| La web | Si se entiende el rol en lo primero que se lee, correo a un clic, LinkedIn, CV, al menos tres proyectos, enlace a GitHub, experiencia y ubicación |
+| GitHub | Perfil completo, README de perfil, que enlace a la web, actividad en 90 días, README, descripción, demo y licencia en los repos destacados, y si el stack que se vende en la web se ve en el código |
 
-La IA solo **propone** tu rol, tus años, tu ciudad y tu inglés, y cada dato se
-acepta únicamente si trae una **cita literal** de tu página (se enseña al lado).
+La IA solo **propone** el rol, los años, la ciudad y el inglés, y cada dato se
+acepta únicamente si trae una **cita literal** de la página (se enseña al lado).
 Los años los calcula el código, no el modelo. Lo que no se pudo mirar sale
 «sin comprobar», nunca aprobado.
 
 **Mercado y salario.** Con lo deducido se rellena sola una lectura de mercado
-(rol, experiencia, ciudad, inglés, modalidad, stack) que puedes corregir; se
-recalcula al momento en tu navegador. Sale la **tensión** de tu rol y de cada
+(rol, experiencia, ciudad, inglés, modalidad, stack) que se puede corregir; se
+recalcula al momento en el navegador. Sale la **tensión** del rol y de cada
 tecnología (% de ofertas que la piden entre % de talento que la tiene), la
-mediana ofertada de tu nivel, tu rol y tu ciudad, lo que pide tu casilla para
-cambiar de trabajo y los percentiles de lo que se cobra. Si escribes tu
-salario, te dice en qué percentil estás: **no sale de tu navegador**.
+mediana ofertada de su nivel, su rol y su ciudad, lo que pide su casilla para
+cambiar de trabajo y los percentiles de lo que se cobra. Si se escribe un
+salario a comparar, se ve en qué percentil queda: **no sale del navegador**.
 
-**Ficha.** Web, perfil y mercado en una tarjeta, con lo que más te suma
+**Ficha.** Web, perfil y mercado en una tarjeta, con lo que más suma
 ordenado: lo roto de la web, lo que falla del perfil y lo que proponen los datos
-(«aprende Azure: la piden el 17,6 % de las ofertas y la usa el 10,5 % del
+(«Aprender Azure: la piden el 17,6 % de las ofertas y la usa el 10,5 % del
 talento»). Se descarga en Markdown o PDF.
 
 ### Dos análisis a la vez
@@ -89,7 +89,7 @@ Del [Tech Career Report 2026 de Manfred](https://www.getmanfred.com/tech-career-
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.es). La idea
 de las tres preguntas —¿cobro lo que debería?, ¿cuánto cobra mi rol?, ¿qué hago
 ahora?— también es suya; aquí la diferencia es que la lectura se rellena sola a
-partir de tu web y tu GitHub.
+partir de la web y el GitHub.
 
 Se usan sus **datos**, citados en cada vista; no su código ni su índice de
 posición. La tensión, la mediana por franjas y el percentil son cálculos propios

@@ -131,7 +131,7 @@ test('Stack Overflow: cita licencia ODbL y solo celdas con n ≥ 10', () => {
   }
 });
 
-test('segunda opinión: tu rol si hay muestra; si no, todos; y se marca si es pequeña', () => {
+test('segunda opinión: el rol si hay muestra; si no, todos; y se marca si es pequeña', () => {
   const own = secondOpinion(so, 'Backend Developer', '5-10')!;
   assert.equal(own.scope, 'rol');
   assert.equal(own.cell.n, 17);

@@ -43,6 +43,14 @@ arrancada. La CI hace todo eso en cada subida.
   componentes obliga a bajar esa cifra o a mentirla. Si algo necesita estilos,
   van a `globals.css`.
 - **Código en inglés, comentarios y textos de interfaz en castellano.**
+- **Textos impersonales.** Quien mira el informe puede estar analizando la web
+  de otra persona (un reclutador, un mentor, un curioso), así que la interfaz,
+  las comprobaciones, las propuestas y la receta de la IA hablan del portfolio
+  o de «la persona», nunca de «tú»: «Perfil profesional», no «Tu perfil»;
+  «Añadir fechas a la experiencia», no «Pon fechas en tu experiencia»; «Ese
+  salario está por encima del 60 %…», no «Cobras más que el 60 %…». Solo se
+  tutea lo que es del visitante como usuario: el formulario de la portada y
+  los textos legales. El prompt de `advisor.ts` lo exige al modelo.
 - **Los legales (`/aviso-legal`, `/privacidad`) son texto plano a propósito.** Se
   sirven con `Content-Type: text/plain` desde dos *route handlers* que leen
   `src/lib/legal.ts`. El comprobador de publicación descarta cualquier respuesta

@@ -28,7 +28,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'ficha', label: 'Ficha', icon: 'id-card' },
 ];
 
-const SOURCE_TEXT = { web: 'de tu web', github: 'de tu GitHub', reglas: 'de tu web, por reglas' } as const;
+const SOURCE_TEXT = { web: 'de la web', github: 'del GitHub', reglas: 'de la web, por reglas' } as const;
 
 // Formulario de mercado inicial a partir de lo deducido. Lo que no se dedujo
 // queda vacío para que lo elija la persona, no con un valor por defecto.
@@ -45,7 +45,7 @@ function initialForm(profile: ProfileReport | null): { form: MarketForm; from: P
   if (inf.english.value != null && inf.english.source) from.english = SOURCE_TEXT[inf.english.source];
   if (inf.modality.value && inf.modality.source) from.modality = SOURCE_TEXT[inf.modality.source];
   const stack = inf.stack.map((s) => s.name).filter((n) => known.has(n));
-  if (stack.length) from.stack = 'de tu web y tu GitHub';
+  if (stack.length) from.stack = 'de la web y del GitHub';
   return {
     form: {
       role: inf.role.value,
@@ -103,7 +103,7 @@ function WebTab({ report }: { report: AuditReport }) {
         <p className="note warn-note">
           <Icon name="triangle-alert" size={16} />
           {!lhMeasured && 'PageSpeed no respondió: las cifras de Lighthouse no se han medido. '}
-          {!ran && 'El navegador no pudo abrir tu web: enlaces, botones y consola quedan sin comprobar (no aprobados).'}
+          {!ran && 'El navegador no pudo abrir la web: enlaces, botones y consola quedan sin comprobar (no aprobados).'}
         </p>
       )}
       <div className="score-grid">
@@ -194,14 +194,14 @@ function WebTab({ report }: { report: AuditReport }) {
                   <div className="screenshot-box">
                     <span>Escritorio (1280 px)</span>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={report.screenshots.desktop} alt="Tu web en escritorio" />
+                    <img src={report.screenshots.desktop} alt="La web en escritorio" />
                   </div>
                 )}
                 {report.screenshots.mobile && (
                   <div className="screenshot-box">
                     <span>Móvil (375 px)</span>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={report.screenshots.mobile} alt="Tu web en móvil" />
+                    <img src={report.screenshots.mobile} alt="La web en móvil" />
                   </div>
                 )}
               </div>
@@ -354,12 +354,12 @@ ${report.advice || ''}
               <FlowError what="la web" error={web.error} />
             ) : (
               <div className="tab-panel-inner">
-                <Pending title="Analizando tu web" steps={PROGRESS} step={webStep} />
+                <Pending title="Analizando la web" steps={PROGRESS} step={webStep} />
                 {prof && (
                   <p className="note center">
-                    Tu perfil ya está listo.{' '}
+                    El perfil ya está listo.{' '}
                     <button type="button" className="link-btn" onClick={() => go('perfil')}>
-                      Ver tu perfil
+                      Ver el perfil
                     </button>
                   </p>
                 )}
@@ -371,14 +371,14 @@ ${report.advice || ''}
             ) : profile.state === 'error' ? (
               <FlowError what="el perfil" error={profile.error} />
             ) : (
-              <Pending title="Leyendo tu web y tu GitHub" />
+              <Pending title="Leyendo la web y el GitHub" />
             ))}
           {t.id === 'mercado' && (
             <div className="tab-panel-inner">
               <div className="panel-intro">
                 <div>
-                  <h2>Tu lugar en el mercado tech</h2>
-                  <p>Tu rol, tu experiencia, tu inglés y tu stack, cruzados con 127.665 profesionales y 167.645 ofertas tech en España.</p>
+                  <h2>Lugar en el mercado tech</h2>
+                  <p>Rol, experiencia, inglés y stack, cruzados con 127.665 profesionales y 167.645 ofertas tech en España.</p>
                 </div>
               </div>
               {form ? (
@@ -388,9 +388,9 @@ ${report.advice || ''}
                 </>
               ) : (
                 <>
-                  <Pending title="Rellenando tu lectura con lo que diga tu web" />
+                  <Pending title="Rellenando la lectura con lo que diga la web" />
                   <button type="button" className="action-btn" onClick={() => setManualForm(EMPTY_FORM)}>
-                    Prefiero rellenarlo yo
+                    Rellenar a mano
                   </button>
                 </>
               )}
@@ -401,7 +401,7 @@ ${report.advice || ''}
               <SalaryTab data={MARKET} reading={reading} form={form} onExp={pickExp} onRole={() => go('mercado')} official={official} salary={salary} setSalary={setSalary} />
             ) : (
               <div className="tab-panel-inner">
-                <Pending title="Esperando a tu perfil" />
+                <Pending title="Esperando al perfil" />
                 <button type="button" className="action-btn" onClick={() => go('mercado')}>
                   <Icon name="arrow-left" size={16} /> Ir a Mercado
                 </button>
@@ -451,9 +451,9 @@ ${report.advice || ''}
 }
 
 const PROGRESS = [
-  'Abriendo tu web en un navegador de verdad…',
+  'Abriendo la web en un navegador de verdad…',
   'Recorriendo enlaces y botones…',
-  'Leyendo tu perfil y tu GitHub…',
+  'Leyendo el perfil y el GitHub…',
   'Midiendo con Lighthouse (lo más lento)…',
   'Escribiendo la receta…',
 ];
@@ -572,16 +572,16 @@ export default function Home() {
       <main>
         {!session && (
           <section className="hero">
-            <h1>Tu portafolio, tu perfil y tu lugar en el mercado</h1>
+            <h1>Un portafolio, su perfil y su lugar en el mercado</h1>
             <p>
-              Abro tu web en un navegador de verdad, miro tus proyectos y tu GitHub, y te digo qué arreglar primero, cuánto cobra tu rol y
-              cómo estás frente a las ofertas tech en España.
+              Abre la web de un portafolio en un navegador de verdad, valora sus proyectos y su GitHub, y señala qué arreglar primero, cuánto
+              cobra su rol y cómo está frente a las ofertas tech en España.
             </p>
 
             <div className="audit-form-container">
               <form onSubmit={handleAudit} className="audit-form">
                 <label className="sr-only" htmlFor="fd-url">
-                  Dirección de tu portafolio
+                  Dirección del portafolio a analizar
                 </label>
                 <div className="form-group">
                   <input
@@ -602,7 +602,7 @@ export default function Home() {
                   <span className="sr-only">Usuario de GitHub</span>
                   <input
                     type="text"
-                    placeholder="Usuario de GitHub (opcional, si no lo enlazas en tu web)"
+                    placeholder="Usuario de GitHub (opcional, si la web no lo enlaza)"
                     value={github}
                     onChange={(e) => setGithub(e.target.value)}
                     autoComplete="off"
