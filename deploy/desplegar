@@ -225,5 +225,10 @@ fi
 for p in / /privacidad /aviso-legal /robots.txt /llms.txt; do
   printf '  %-14s %s\n' "$p" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMINIO$p")"
 done
+# Imágenes viejas fuera: cada versión ocupa ~1,85 GB en el VPS (el 01-12-2026, cinco despliegues
+# subieron el disco del 61 % al 69 %). Se quedan la actual y la anterior, para poder volver atrás.
+PODAR="docker images $REGISTRO --format '{{.Tag}}' | awk 'NR>2' | grep -vx '$T' | sed 's#^#$REGISTRO:#' | xargs -r docker rmi >/dev/null 2>&1 || true"
+"${SSH[@]}" "$PODAR"   # docker images lista de más nueva a más vieja
+bash -c "$PODAR"        # y las mismas en este equipo, donde se compilan
 "${SSH[@]}" 'df -h / | awk "NR==2{print \"  VPS disco: \"\$5\" usado, \"\$4\" libres\"}"; free -h | awk "/Mem/{print \"  VPS RAM disponible: \"\$7}"'
 echo "Hecho: versión $T en https://$DOMINIO"

@@ -255,3 +255,18 @@ Informe: puntuaciones Lighthouse, capturas de móvil y escritorio lado a lado,
 el detalle de interactividad y la receta.
 
 ![Informe de FolioDoctor](public/screenshots/foliodoctor-report.png)
+
+## Licencia y cómo participar
+
+El código es abierto: **GNU AGPL-3.0 o posterior** (`LICENSE`), con un término de
+atribución (`NOTICE.md`). En resumen:
+
+- Se puede usar, estudiar, copiar y modificar.
+- Un *fork* que se publique o se ofrezca como web tiene que **publicar su código** con la
+  misma licencia y mantener visible **«Basado en FolioDoctor, de Álvaro Solís»** con
+  enlace a este repositorio, en la interfaz y en su README.
+- **Los datos no van con la AGPL**: los de Manfred son CC BY-NC 4.0 (sin uso
+  comercial), los de Stack Overflow ODbL y los del INE CC BY 4.0
+  (`src/data/market/LICENCIAS.md`).
+
+Para proponer cambios: `CONTRIBUTING.md`. Fallos e ideas, en las *issues* del repositorio.

@@ -640,7 +640,11 @@ export default function Home() {
           <a href="https://www.getmanfred.com/tech-career-report" target="_blank" rel="noopener noreferrer">
             Manfred
           </a>{' '}
-          (CC BY-NC 4.0).
+          (CC BY-NC 4.0). Código abierto bajo{' '}
+          <a href="https://github.com/ouendinga/folio-doctor/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">
+            AGPL-3.0
+          </a>
+          .
         </p>
         <p className="legal-links">
           <a href="/aviso-legal">Aviso legal</a>
