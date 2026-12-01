@@ -40,13 +40,13 @@ export function fichaMarkdown(url: string, report: AuditReport | null, profile: 
     `- Salud del perfil: ${profile?.score ?? 'sin medir'}${profile?.score != null ? '/100' : ''}`,
   ];
   if (reading) {
-    const q = reading.salary.earn;
+    const q = reading.salary?.earn ?? null;
     lines.push(
-      `- Rol: ${reading.role.name} · ${EXP_LABELS[reading.experience.bucket]}`,
-      `- Tensión del rol: ${reading.role.tension != null ? `${fmtX(reading.role.tension)} (ofertas / talento)` : 'sin dato'}`,
+      `- Rol: ${reading.role?.name ?? 'sin elegir'} · ${reading.experience ? EXP_LABELS[reading.experience.bucket] : 'experiencia sin indicar'}`,
+      `- Tensión del rol: ${reading.role?.tension != null ? `${fmtX(reading.role.tension)} (ofertas / talento)` : 'sin dato'}`,
       q ? `- Lo que cobra hoy tu casilla: ${fmtEur(q[1])} – ${fmtEur(q[3])} (P25–P75), mediana ${fmtEur(q[2])}` : '- Lo que cobra hoy tu casilla: sin dato',
-      `- Mediana ofertada de tu nivel: ${fmtEur(reading.experience.levelMedian)}`,
     );
+    if (reading.experience) lines.push(`- Mediana ofertada de tu nivel: ${fmtEur(reading.experience.levelMedian)}`);
     if (reading.english.level != null) lines.push(`- Inglés: ${ENGLISH_LABELS[reading.english.level]}`);
   }
   lines.push('', '## Lo que más te suma', '');
@@ -95,8 +95,9 @@ export function FichaTab({
   const name = profile?.inferred.name.value ?? null;
   const host = new URL(url).hostname;
   const items = fichaItems(report, profile, reading).slice(0, 6);
-  const q = reading?.salary.earn ?? null;
-  const p = reading?.salary.yours?.percentile;
+  const q = reading?.salary?.earn ?? null;
+  const p = reading?.salary?.yours?.percentile;
+  const exp = reading?.experience ?? null;
 
   const download = () => {
     const blob = new Blob([fichaMarkdown(url, report, profile, reading, data, name)], { type: 'text/markdown;charset=utf-8' });
@@ -118,7 +119,8 @@ export function FichaTab({
             </span>
             <h2>{name || host}</h2>
             <p className="ficha-sub">
-              {reading ? `${reading.role.name} · ${EXP_LABELS[reading.experience.bucket]}` : 'Rol y experiencia sin elegir'}
+              {reading?.role ? reading.role.name : 'Rol sin elegir'}
+              {exp ? ` · ${EXP_LABELS[exp.bucket]}` : ' · experiencia sin indicar'}
               {reading?.city && ` · ${reading.city.name}`}
             </p>
           </div>
@@ -132,13 +134,13 @@ export function FichaTab({
           />
           <Score label="Perfil" value={profile?.score ?? null} foot={pending.profile ? 'analizando…' : 'proyectos, contacto, GitHub'} />
           <div className="ficha-score market">
-            <span className="ficha-score-value num">{reading?.role.tension != null ? fmtX(reading.role.tension) : '—'}</span>
+            <span className="ficha-score-value num">{reading?.role?.tension != null ? fmtX(reading.role.tension) : '—'}</span>
             <span className="ficha-score-label">Tensión del rol</span>
-            <span className="ficha-score-foot">{reading ? <VerdictTag verdict={reading.role.verdict} /> : 'elige tu rol en Mercado'}</span>
+            <span className="ficha-score-foot">{reading?.role ? <VerdictTag verdict={reading.role.verdict} /> : 'elige tu rol en Mercado'}</span>
           </div>
         </div>
 
-        {reading && (
+        {reading && exp && (
           <div className="ficha-salary">
             <div>
               <span className="tile-label">Lo que cobra hoy tu casilla</span>
@@ -147,8 +149,8 @@ export function FichaTab({
             </div>
             <div>
               <span className="tile-label">{salary && p ? 'Tu posición' : 'Ofertas de tu nivel'}</span>
-              <span className="tile-value num">{salary && p ? (p.outside === 'below' ? '< P10' : p.outside === 'above' ? '> P90' : `P${p.p}`) : fmtEur(reading.experience.levelMedian)}</span>
-              <span className="tile-foot">{salary && p ? 'frente a tu rol y experiencia' : `mediana, nivel «${reading.experience.levelName}»`}</span>
+              <span className="tile-value num">{salary && p ? (p.outside === 'below' ? '< P10' : p.outside === 'above' ? '> P90' : `P${p.p}`) : fmtEur(exp.levelMedian)}</span>
+              <span className="tile-foot">{salary && p ? 'frente a tu rol y experiencia' : `mediana, nivel «${exp.levelName}»`}</span>
             </div>
           </div>
         )}

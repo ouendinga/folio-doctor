@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { EXP_LABELS, type MarketReading, type OfficialReading } from '@/lib/market';
+import { EXP_LABELS, roleLadder, roleOfferTrend, type ExpBucket, type MarketData, type MarketReading, type OfficialReading } from '@/lib/market';
 import { fmtEur, fmtPct, parseSalary } from '@/lib/format';
 import { Icon } from './Icon';
+import { ExpPicker, type MarketForm } from './MarketTab';
 
 // Escala común para la tira de percentiles: de 15.000 € al mayor de P90 y tu salario.
 function scale(values: number[]) {
@@ -47,7 +48,8 @@ function PercentileStrip({ q, yours }: { q: number[]; yours: number | null }) {
 function SecondOpinionCard({ reading }: { reading: MarketReading }) {
   const so = reading.secondOpinion!;
   const c = so.cell;
-  const manfred = reading.salary.earn?.[2] ?? null;
+  const manfred = reading.salary?.earn?.[2] ?? null;
+  const who = reading.role && reading.experience ? EXP_LABELS[reading.experience.bucket].toLowerCase() : '';
   const diff = manfred ? Math.round(((c.p50 - manfred) / manfred) * 100) : null;
   return (
     <section className="detail-section-card">
@@ -61,7 +63,7 @@ function SecondOpinionCard({ reading }: { reading: MarketReading }) {
       </p>
       <div className="stat-tiles">
         <div className="tile">
-          <span className="tile-label">{so.scope === 'rol' ? `${reading.role.name}, ${EXP_LABELS[reading.experience.bucket].toLowerCase()}` : `Todos los perfiles, ${EXP_LABELS[reading.experience.bucket].toLowerCase()}`}</span>
+          <span className="tile-label">{so.scope === 'rol' ? `${reading.role?.name}, ${who}` : `Todos los perfiles, ${who}`}</span>
           <span className="tile-value num">{fmtEur(c.p50)}</span>
           <span className="tile-foot">
             mediana · P25 {fmtEur(c.p25)} – P75 {fmtEur(c.p75)} · {c.n} respuestas
@@ -144,58 +146,179 @@ function OfficialCard({ off, salary }: { off: OfficialReading; salary: number | 
   );
 }
 
+// Tu rol en los cuatro tramos, con una escala común: se ve de un vistazo cuánto
+// sube con los años y dónde está tu tramo, aunque la web no diga cuántos llevas.
+function LadderSection({ data, role, exp, onExp }: { data: MarketData; role: string; exp: ExpBucket | null; onExp: (b: ExpBucket) => void }) {
+  const steps = roleLadder(data, role);
+  const all = steps.flatMap((s) => [...(s.earn ?? []), s.askMedian.value ?? 0, s.levelMedian]);
+  const x = scale(all);
+  return (
+    <section className="detail-section-card">
+      <h3>
+        <Icon name="wallet" /> {role} según la experiencia
+      </h3>
+      <p className="small muted">
+        Barra: lo que cobra hoy el talento de Manfred con tu rol (oscuro, del percentil 25 al 75; línea, la mediana). Punto azul: lo que pide para
+        cambiar de trabajo. Rombo naranja: la mediana que ofrecen las empresas a ese nivel (todas las ofertas, sin separar rol). Toca tu tramo.
+      </p>
+      <ul className="ladder">
+        {steps.map((s) => (
+          <li key={s.bucket} className={s.bucket === exp ? 'yours' : ''}>
+            <button type="button" className="ladder-name" aria-pressed={s.bucket === exp} onClick={() => onExp(s.bucket)}>
+              {EXP_LABELS[s.bucket]}
+              {s.bucket === exp && <em className="you-tag">tú</em>}
+            </button>
+            <span className="ladder-track" role="img" aria-label={`${EXP_LABELS[s.bucket]}: ${s.earn ? `cobra de ${fmtEur(s.earn[1])} a ${fmtEur(s.earn[3])}, mediana ${fmtEur(s.earn[2])}` : 'sin percentiles'}; pide ${fmtEur(s.askMedian.value)}; se ofrece ${fmtEur(s.levelMedian)}`}>
+              {s.earn && (
+                <>
+                  <span className="pct-core" style={{ left: `${x(s.earn[1])}%`, width: `${x(s.earn[3]) - x(s.earn[1])}%` }} />
+                  <span className="pct-median" style={{ left: `${x(s.earn[2])}%` }} />
+                </>
+              )}
+              {s.askMedian.value != null && <span className="ladder-ask" style={{ left: `${x(s.askMedian.value)}%` }} />}
+              <span className="ladder-offer" style={{ left: `${x(s.levelMedian)}%` }} />
+            </span>
+            <span className="ladder-values num">
+              <b>{s.earn ? fmtEur(s.earn[2]) : 'muestra pequeña'}</b>
+              <span className="muted">
+                pide {s.askMedian.value == null ? '—' : `${s.askMedian.openTop ? '+' : ''}${fmtEur(s.askMedian.value)}`} · ofertas {fmtEur(s.levelMedian)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TrendSection({ data, role }: { data: MarketData; role: string }) {
+  const t = roleOfferTrend(data, role);
+  if (!t) return null;
+  const max = Math.max(...t.medians);
+  const first = t.medians[0];
+  const last = t.medians[t.medians.length - 1];
+  const diff = Math.round(((last - first) / first) * 100);
+  return (
+    <section className="detail-section-card">
+      <h3>
+        <Icon name="trending-up" /> Lo que se ofrece a {t.offerRole}, año a año
+      </h3>
+      <ul className="band-chart wide" aria-label="Mediana ofertada por año">
+        {t.years.map((y, i) => (
+          <li key={y} className={i === t.years.length - 1 ? 'top' : ''}>
+            <span className="band-name num">{y.replace('*', '')}</span>
+            <span className="band-track">
+              <span className="band-fill" style={{ width: `${(t.medians[i] / max) * 100}%` }} />
+            </span>
+            <span className="band-value num">{fmtEur(t.medians[i])}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="small">
+        De {t.years[0]} a {t.years[t.years.length - 1].replace('*', '')}: <b className="num">{diff > 0 ? '+' : ''}{diff} %</b> en la mediana de las
+        ofertas con salario. {t.years[t.years.length - 1].includes('*') && <span className="muted">El último año aún no ha acabado.</span>}
+      </p>
+    </section>
+  );
+}
+
+function SizeSection({ data }: { data: MarketData }) {
+  const rows = data.offers.size.filter(([n]) => n !== 'Sin dato');
+  const max = Math.max(...rows.map((r) => r[2]));
+  return (
+    <section className="detail-section-card">
+      <h3>
+        <Icon name="briefcase" /> Lo que cambia el tamaño de la empresa
+      </h3>
+      <ul className="band-chart wide" aria-label="Mediana ofertada por tamaño de empresa">
+        {rows.map(([n, offers, med]) => (
+          <li key={n}>
+            <span className="band-name">{n}</span>
+            <span className="band-track">
+              <span className="band-fill" style={{ width: `${(med / max) * 100}%` }} />
+            </span>
+            <span className="band-value num">
+              {fmtEur(med)} <span className="muted">· {offers.toLocaleString('es-ES')} ofertas</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="small muted">Mediana de las ofertas con salario, por número de personas en la empresa.</p>
+    </section>
+  );
+}
+
 export function SalaryTab({
+  data,
   reading,
+  form,
+  onExp,
+  onRole,
   official,
   salary,
   setSalary,
 }: {
+  data: MarketData;
   reading: MarketReading;
+  form: MarketForm;
+  onExp: (b: ExpBucket) => void;
+  onRole: () => void;
   official: OfficialReading | null;
   salary: number | null;
   setSalary: (n: number | null) => void;
 }) {
   const [raw, setRaw] = useState(salary ? String(salary) : '');
   const s = reading.salary;
-  const yours = s.yours;
-  const mostCommon = s.mostCommonBand;
+  const yours = s?.yours;
+  const role = reading.role?.name ?? null;
 
   return (
     <div className="tab-panel-inner">
       <div className="panel-intro">
         <div>
-          <h2>Cuánto cobra tu rol</h2>
+          <h2>{role ? `Cuánto cobra ${role}` : 'Cuánto se cobra en tech'}</h2>
           <p>
-            {reading.role.name}, {EXP_LABELS[reading.experience.bucket].toLowerCase()}. Tu casilla es rol + experiencia: compárate con ella, no con
-            «la media del mercado».
+            {role
+              ? 'Tu casilla es rol + experiencia: compárate con ella, no con «la media del mercado».'
+              : 'Elige tu rol en Mercado para ver tu casilla; mientras, lo que sirve para cualquiera.'}
           </p>
         </div>
       </div>
 
-      <div className="stat-tiles">
-        <div className="tile">
-          <span className="tile-label">Lo que se cobra hoy (mediana)</span>
-          <span className="tile-value num">{s.earn ? fmtEur(s.earn[2]) : '—'}</span>
-          <span className="tile-foot">talento de tu casilla</span>
-        </div>
-        <div className="tile">
-          <span className="tile-label">Lo que se pide para cambiar</span>
-          <span className="tile-value num">{s.askMedian.value == null ? '—' : s.askMedian.openTop ? `más de ${fmtEur(s.askMedian.value)}` : fmtEur(s.askMedian.value)}</span>
-          <span className="tile-foot">mediana estimada en las franjas</span>
-        </div>
-        <div className="tile">
-          <span className="tile-label">Ofertas de tu nivel</span>
-          <span className="tile-value num">{fmtEur(reading.experience.levelMedian)}</span>
-          <span className="tile-foot">mediana, nivel «{reading.experience.levelName}»</span>
-        </div>
-        {reading.role.offerMedian != null && (
+      {!role && (
+        <button type="button" className="action-btn" onClick={onRole}>
+          <Icon name="arrow-left" size={16} /> Elegir rol en Mercado
+        </button>
+      )}
+
+      {role && <LadderSection data={data} role={role} exp={form.exp} onExp={onExp} />}
+
+      {s && reading.experience && (
+        <div className="stat-tiles">
           <div className="tile">
-            <span className="tile-label">Ofertas de tu rol</span>
-            <span className="tile-value num">{fmtEur(reading.role.offerMedian)}</span>
-            <span className="tile-foot">mediana, todos los niveles</span>
+            <span className="tile-label">Lo que se cobra hoy (mediana)</span>
+            <span className="tile-value num">{s.earn ? fmtEur(s.earn[2]) : '—'}</span>
+            <span className="tile-foot">talento de tu casilla</span>
           </div>
-        )}
-      </div>
+          <div className="tile">
+            <span className="tile-label">Lo que se pide para cambiar</span>
+            <span className="tile-value num">{s.askMedian.value == null ? '—' : s.askMedian.openTop ? `más de ${fmtEur(s.askMedian.value)}` : fmtEur(s.askMedian.value)}</span>
+            <span className="tile-foot">mediana estimada en las franjas</span>
+          </div>
+          <div className="tile">
+            <span className="tile-label">Ofertas de tu nivel</span>
+            <span className="tile-value num">{fmtEur(reading.experience.levelMedian)}</span>
+            <span className="tile-foot">mediana, nivel «{reading.experience.levelName}»</span>
+          </div>
+          {reading.role?.offerMedian != null && (
+            <div className="tile">
+              <span className="tile-label">Ofertas de tu rol</span>
+              <span className="tile-value num">{fmtEur(reading.role.offerMedian)}</span>
+              <span className="tile-foot">mediana, todos los niveles</span>
+            </div>
+          )}
+        </div>
+      )}
 
       <section className="detail-section-card">
         <h3>
@@ -216,7 +339,21 @@ export function SalaryTab({
             <Icon name="lock" size={12} /> Se calcula en tu navegador: no se envía ni se guarda.
           </span>
         </label>
-        {s.earn ? (
+        {raw && !salary && <p className="note">No entiendo esa cifra: escribe algo como 42000, 42.000 o 42k.</p>}
+        {!s ? (
+          role ? (
+            <div className="ask-card">
+              <p>
+                <b>¿Cuántos años llevas?</b> Con tu tramo te sitúo frente a quien tiene tu rol y tu experiencia.
+              </p>
+              <ExpPicker value={form.exp} onPick={onExp} />
+            </div>
+          ) : (
+            <p className="note">
+              <Icon name="info" size={14} /> Sin rol no hay casilla: abajo, la referencia oficial para cualquier profesional TIC.
+            </p>
+          )
+        ) : s.earn ? (
           <>
             <PercentileStrip q={s.earn} yours={yours?.value ?? null} />
             {yours?.percentile && (
@@ -228,7 +365,6 @@ export function SalaryTab({
                     : `Cobras más que el ${yours.percentile.p} % de los perfiles como el tuyo.`}
               </p>
             )}
-            {raw && !salary && <p className="note">No entiendo esa cifra: escribe algo como 42000, 42.000 o 42k.</p>}
           </>
         ) : (
           <p className="note">
@@ -237,18 +373,14 @@ export function SalaryTab({
         )}
       </section>
 
-      {reading.secondOpinion && <SecondOpinionCard reading={reading} />}
-
-      {official && <OfficialCard off={official} salary={salary} />}
-
-      {s.askPcts.length > 0 && (
+      {s && s.askPcts.length > 0 && (
         <section className="detail-section-card">
           <h3>
             <Icon name="briefcase" /> Cuánto pide tu casilla para cambiar de trabajo
           </h3>
           <ul className="band-chart" aria-label="Porcentaje del talento que pide cada franja salarial">
             {s.bands.map((b, i) => (
-              <li key={b} className={i === mostCommon ? 'top' : ''}>
+              <li key={b} className={i === s.mostCommonBand ? 'top' : ''}>
                 <span className="band-name num">{b}</span>
                 <span className="band-track">
                   <span className="band-fill" style={{ width: `${s.askPcts[i]}%` }} />
@@ -258,11 +390,15 @@ export function SalaryTab({
             ))}
           </ul>
           <p className="small">
-            La franja más habitual es <b className="num">{s.bands[mostCommon]} €</b>; el <b className="num">{fmtPct(s.askOver50kPct)}</b> pide más de
-            50.000 €.
+            La franja más habitual es <b className="num">{s.bands[s.mostCommonBand]} €</b>; el <b className="num">{fmtPct(s.askOver50kPct)}</b> pide
+            más de 50.000 €.
           </p>
         </section>
       )}
+
+      {reading.secondOpinion && <SecondOpinionCard reading={reading} />}
+
+      {role && <TrendSection data={data} role={role} />}
 
       <section className="detail-section-card">
         <h3>
@@ -291,6 +427,10 @@ export function SalaryTab({
           ))}
         </div>
       </section>
+
+      <SizeSection data={data} />
+
+      {official && <OfficialCard off={official} salary={salary} />}
     </div>
   );
 }

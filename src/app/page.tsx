@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AuditReport, ProfileReport } from '@/lib/types';
 import { markdownToHtml, getScoreColorClass, getHealthStatusClass } from '@/lib/utils';
-import { bucketForYears, readMarket, readOfficial, roles as marketRoles, techCatalog, type MarketData, type OfficialData, type SoData } from '@/lib/market';
+import { bucketForYears, readMarket, type ExpBucket, readOfficial, roles as marketRoles, techCatalog, type MarketData, type OfficialData, type SoData } from '@/lib/market';
 import marketJson from '@/data/market/manfred-tcr-2026.json';
 import soJson from '@/data/market/stackoverflow-2025-es.json';
 import officialJson from '@/data/market/oficiales-es.json';
@@ -211,14 +211,6 @@ function WebTab({ report }: { report: AuditReport }) {
   );
 }
 
-function NeedsChoice() {
-  return (
-    <p className="note">
-      <Icon name="info" size={14} /> Elige tu rol y tu experiencia arriba para ver tu lectura de mercado.
-    </p>
-  );
-}
-
 function Report({
   url,
   web,
@@ -245,13 +237,15 @@ function Report({
   const [salary, setSalary] = useState<number | null>(null);
   const roles = useMemo(() => marketRoles(MARKET), []);
 
+  // Sin esperar a rol ni experiencia: lo que falte se pide dentro, sin vaciar la pestaña.
   const reading = useMemo(
     () =>
-      form?.role && form.exp
+      form
         ? readMarket(MARKET, { role: form.role, exp: form.exp, city: form.city || null, english: form.english, modality: form.modality, stack: form.stack, salary }, { so: SO })
         : null,
     [form, salary],
   );
+  const pickExp = (b: ExpBucket) => form && setManualForm({ ...form, exp: b });
 
   const official = useMemo(() => readOfficial(OFFICIAL, salary), [salary]);
 
@@ -388,7 +382,7 @@ ${report.advice || ''}
               {form ? (
                 <>
                   <MarketFormView data={MARKET} form={form} setForm={setManualForm} roles={roles} inferredFrom={manualForm ? {} : init.from} />
-                  {reading ? <MarketReadingView reading={reading} form={form} /> : <NeedsChoice />}
+                  {reading && <MarketReadingView data={MARKET} reading={reading} form={form} onExp={pickExp} />}
                 </>
               ) : (
                 <>
@@ -401,11 +395,11 @@ ${report.advice || ''}
             </div>
           )}
           {t.id === 'salario' &&
-            (reading ? (
-              <SalaryTab reading={reading} official={official} salary={salary} setSalary={setSalary} />
+            (reading && form ? (
+              <SalaryTab data={MARKET} reading={reading} form={form} onExp={pickExp} onRole={() => go('mercado')} official={official} salary={salary} setSalary={setSalary} />
             ) : (
               <div className="tab-panel-inner">
-                {form ? <NeedsChoice /> : <Pending title="Esperando a tu perfil" />}
+                <Pending title="Esperando a tu perfil" />
                 <button type="button" className="action-btn" onClick={() => go('mercado')}>
                   <Icon name="arrow-left" size={16} /> Ir a Mercado
                 </button>

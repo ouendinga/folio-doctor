@@ -95,20 +95,21 @@ for (const vp of VIEWPORTS) {
 
     // 3 · Mercado: viene relleno con lo deducido y se puede cambiar
     await page.getByRole('tab', { name: /Mercado/ }).click();
-    await page.getByRole('heading', { name: 'Tu lugar en el mercado', exact: true }).waitFor();
-    const role = page.getByLabel('Rol');
+    // Primero las conclusiones; el formulario, plegado en una línea de resumen
+    await page.getByRole('heading', { name: 'Qué roles se buscan' }).waitFor();
+    await page.locator('.profile-chip', { hasText: /\d+ tecnologías/ }).waitFor();
+    await page.locator('.board li.yours', { hasText: 'Kubernetes' }).getByText('2,0×').waitFor(); // tu stack, con su tensión
+    await page.getByText('Ajustar', { exact: true }).click();
+    const role = page.getByRole('combobox', { name: /^Rol/ });
     assert.equal(await role.inputValue(), 'Backend Developer');
     assert.equal(await page.getByLabel('Experiencia').inputValue(), '5-10');
-    await page.getByText(/Tu stack: Java, Kubernetes/).waitFor(); // resumen plegado
-    await page.getByText('Cambiar', { exact: true }).click();
     assert.equal(await page.getByRole('button', { name: 'Kubernetes', exact: true }).getAttribute('aria-pressed'), 'true');
-    await page.getByText('Más ofertas que talento').first().waitFor(); // Kubernetes 2,0×
     await noHorizontalScroll(page, 'mercado');
     await page.screenshot({ path: new URL(`${vp.name}-3-mercado.png`, OUT).pathname, fullPage: true });
 
     // Cambiar a frontend: el rol pasa a saturado al momento
     await role.selectOption('Frontend Developer');
-    await page.getByText('Más talento que ofertas').first().waitFor();
+    await page.getByText(/más talento que ofertas · Frontend Developer/).waitFor();
     await role.selectOption('Backend Developer');
 
     // 4 · Salario: el salario se escribe y se sitúa, sin enviarse
@@ -117,7 +118,9 @@ for (const vp of VIEWPORTS) {
       if (r.url().includes('/api/')) calls++;
     });
     await page.getByRole('tab', { name: /Salario/ }).click();
-    await page.getByText('Cuánto cobra tu rol').waitFor();
+    await page.getByRole('heading', { name: 'Cuánto cobra Backend Developer' }).waitFor();
+    await page.getByRole('heading', { name: 'Backend Developer según la experiencia' }).waitFor(); // los cuatro tramos
+    assert.equal(await page.getByRole('button', { name: /De 5 a 9 años/ }).getAttribute('aria-pressed'), 'true');
     await page.getByLabel(/Tu salario bruto anual/).fill('42k');
     await page.getByText(/Cobras más que el \d+ % de los perfiles como el tuyo/).waitFor();
     assert.equal(calls, 0, 'el salario no debe salir del navegador');
@@ -133,7 +136,7 @@ for (const vp of VIEWPORTS) {
     await page.getByRole('tab', { name: /Ficha/ }).click();
     await page.getByText('Lo que más te suma').waitFor();
     await page.getByText(/Arregla 1 enlace roto/).waitFor();
-    await page.getByText(/Aprende /).first().waitFor(); // propuesta de mercado con su cifra
+    await page.locator('.ficha').getByText(/Aprende /).first().waitFor(); // propuesta de mercado con su cifra
     await page.getByRole('link', { name: 'CC BY-NC 4.0' }).first().waitFor(); // atribución visible
     await noHorizontalScroll(page, 'ficha');
     await page.screenshot({ path: new URL(`${vp.name}-5-ficha.png`, OUT).pathname, fullPage: true });
@@ -163,7 +166,7 @@ test('el perfil llega antes que la web y se puede usar mientras tanto', async ()
   await page.getByRole('button', { name: 'Ver tu perfil' }).click();
   await page.getByText('Salud del perfil').waitFor();
   await page.getByRole('tab', { name: /Mercado/ }).click();
-  await page.getByRole('heading', { name: 'Tu lugar en el mercado', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Qué roles se buscan' }).waitFor();
   // La ficha avisa de que falta la web en vez de darla por buena
   await page.getByRole('tab', { name: /Ficha/ }).click();
   await page.getByText(/Falta la web/).waitFor();
@@ -183,8 +186,14 @@ test('si el perfil tarda, el mercado se puede rellenar a mano', async () => {
   await page.getByRole('button', { name: 'Analizar' }).click();
   await page.getByRole('tab', { name: /Mercado/ }).click();
   await page.getByRole('button', { name: 'Prefiero rellenarlo yo' }).click();
-  await page.getByLabel('Rol').selectOption('Data Engineer');
-  await page.getByLabel('Experiencia').selectOption('2-5');
-  await page.getByRole('heading', { name: 'Tu lugar en el mercado', exact: true }).waitFor();
+  await page.getByRole('combobox', { name: /^Rol/ }).selectOption('Data Engineer');
+  // Sin experiencia la lectura ya sale; la experiencia se pide en un toque
+  await page.getByRole('heading', { name: 'Qué roles se buscan' }).waitFor();
+  await page.getByText('Falta un dato: ¿cuántos años llevas?').waitFor();
+  await page.locator('.ask-card').getByRole('button', { name: 'De 2 a 4 años' }).click();
+  await page.getByRole('heading', { name: /Tu experiencia: de 2 a 4 años/ }).waitFor();
+  assert.equal(await page.getByText('Falta un dato: ¿cuántos años llevas?').count(), 0);
+  await page.getByRole('tab', { name: /Salario/ }).click();
+  await page.getByRole('heading', { name: 'Data Engineer según la experiencia' }).waitFor();
   await page.close();
 });

@@ -1103,3 +1103,70 @@ footer .legal-links a {
 .note.center { justify-content: center; text-align: center; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--color-cyan); text-decoration: underline; cursor: pointer; min-height: 0; }
 .detail-section-card a:not(.repo-name), .note a, .factor-body a { color: var(--color-cyan); }
+
+/* ── Mercado y Salario sin esperas (01-12-2026) ── */
+.profile-details > summary { list-style: none; cursor: pointer; }
+.profile-details > summary::-webkit-details-marker { display: none; }
+.profile-bar { display: flex; align-items: center; gap: 0.6rem 0.9rem; flex-wrap: wrap; min-height: 44px; }
+.profile-bar-label { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }
+.profile-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; flex: 1 1 18rem; }
+.profile-chip { font-size: 0.8rem; padding: 0.2rem 0.55rem; border: 1px solid var(--border-color); border-radius: 999px; color: var(--text-primary); }
+.profile-chip.missing { color: var(--color-yellow); border-color: rgba(251, 191, 36, 0.35); }
+.profile-details[open] .summary-action { visibility: hidden; }
+.profile-details[open] > summary { margin-bottom: 0.75rem; }
+
+.ask-card { border: 1px solid rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.06); border-radius: var(--radius); padding: 1rem; margin: 0 0 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.ask-card p { color: var(--text-secondary); font-size: 0.92rem; }
+.ask-card b { color: var(--text-primary); }
+.ask-card .chip-toggle { min-height: 44px; }
+
+.tile-of { font-size: 0.95rem; font-weight: 600; color: var(--text-muted); }
+.advice-list { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; color: var(--text-secondary); font-size: 0.92rem; }
+.advice-list b { color: var(--text-primary); }
+
+/* Tablero: nombre | barra divergente | cifra | detalle */
+.board { list-style: none; display: flex; flex-direction: column; }
+.board li { display: grid; grid-template-columns: minmax(9rem, 13rem) minmax(6rem, 1fr) 3.4rem minmax(7rem, 11rem); gap: 0.4rem 0.75rem; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid var(--border-color); font-size: 0.86rem; }
+.board li:last-child { border-bottom: 0; }
+.board li.yours { background: rgba(0, 242, 254, 0.05); box-shadow: inset 2px 0 0 var(--color-cyan); padding-left: 0.5rem; }
+.board-name { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.board li.yours .board-name { font-weight: 700; }
+.board-value { text-align: right; color: var(--text-primary); }
+.board-extra { font-size: 0.78rem; }
+.board-subtitle { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 1.25rem 0 0.4rem; }
+.you-tag { font-style: normal; font-size: 0.68rem; font-weight: 700; color: var(--bg-main); background: var(--color-cyan); border-radius: 3px; padding: 0 0.3rem; }
+.tension-track { position: relative; height: 10px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
+.tension-track::after { content: ''; position: absolute; left: 50%; top: -3px; width: 1px; height: 16px; background: var(--text-muted); }
+.tension-fill { position: absolute; top: 0; height: 100%; border-radius: 3px; background: var(--text-muted); }
+.tension-fill.tension { background: var(--color-green); }
+.tension-fill.saturado { background: var(--color-yellow); }
+
+.band-chart.wide li { grid-template-columns: minmax(5.5rem, 9rem) 1fr minmax(6rem, auto); }
+.band-chart li.top .band-name { color: var(--text-primary); }
+
+/* Escalera de salario por experiencia */
+.ladder { list-style: none; display: flex; flex-direction: column; }
+.ladder li { display: grid; grid-template-columns: 8.5rem 1fr minmax(9rem, 13rem); gap: 0.4rem 0.9rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--border-color); }
+.ladder li:last-child { border-bottom: 0; }
+.ladder li.yours { background: rgba(0, 242, 254, 0.05); box-shadow: inset 2px 0 0 var(--color-cyan); }
+.ladder-name { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding-left: 0.5rem; font-size: 0.88rem; color: var(--text-secondary); }
+.ladder-name:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+.ladder li.yours .ladder-name { color: var(--text-primary); font-weight: 700; }
+.ladder-track { position: relative; height: 28px; }
+.ladder-track::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: rgba(255, 255, 255, 0.05); }
+.ladder-ask { position: absolute; top: 9px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--color-blue); box-shadow: 0 0 0 2px var(--bg-main); }
+.ladder-offer { position: absolute; top: 9px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: var(--series-offers); box-shadow: 0 0 0 2px var(--bg-main); }
+.ladder-values { display: flex; flex-direction: column; font-size: 0.8rem; }
+.ladder-values b { font-size: 0.95rem; color: var(--text-primary); }
+
+@media (max-width: 700px) {
+  .board li { grid-template-columns: 1fr 3.2rem; }
+  .board li .tension-track { grid-column: 1 / -1; grid-row: 2; }
+  .board li .board-extra { grid-column: 1 / -1; }
+  .ladder li { grid-template-columns: 1fr; }
+  .ladder-name { padding-left: 0.5rem; }
+  .ladder-track { margin: 0 0.5rem; }
+  .ladder-values { padding-left: 0.5rem; }
+  .band-chart.wide li { grid-template-columns: 5.5rem 1fr; }
+  .band-chart.wide li .band-value { grid-column: 1 / -1; text-align: left; }
+}
