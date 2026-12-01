@@ -44,3 +44,38 @@ los commits de la rama; los informes antiguos siguen siendo válidos porque
 del token de GitHub (ver `docs/pending-human.md`). Ideas para después:
 segunda fuente salarial (encuesta de Stack Overflow, licencia ODbL) para
 contrastar a Manfred; ficha como imagen para compartir.
+
+## 2026-12-01 · El perfil va por su lado y segunda fuente de salarios (rama `flujo-perfil-y-fuentes`)
+
+**Qué.**
+- **Dos análisis en paralelo.** `/api/audit` vuelve a ser solo la web; el
+  perfil va por `/api/profile`, que lee la página como HTML (sin navegador; si
+  es una SPA, prueba con navegador si lo hay), mira GitHub y valida lo que
+  propone el modelo. Cada pestaña espera solo a lo suyo; la ficha avisa de lo
+  que falta. Medido en local con alvarosolis.dev: el perfil, 3,7 s.
+- **Defensa SSRF** (`src/lib/safeUrl.ts`): solo http/https y puertos de web,
+  todas las IP públicas, validación en el `lookup` de la propia conexión y
+  cada redirección revalidada. Aplicada también al comprobador de enlaces y a
+  lo que pide la página dentro del navegador, que antes pedían cualquier cosa.
+- **Segunda opinión de salarios**: Stack Overflow Developer Survey 2025, 717
+  respuestas desde España (544 con salario), ODbL 1.0. Backend 5-9 años:
+  43.000 € (n=17) frente a 45.000 € de Manfred.
+- Ya no se guarda copia del informe en disco: en Vercel fallaba (disco de solo
+  lectura) y nadie la leía.
+
+**Por qué.** Álvaro, 01-12: «molaría que lo analizara a la vez que analiza la
+web, como hasta ahora, [en] otra sección más que tarde o vaya un flujo aparte»,
+y «molaría sacar más datos aparte de Manfred». Y en producción el perfil salía
+vacío: dependía del texto del navegador, que en Vercel no arranca.
+
+**Hallazgo.** Producción (Vercel) no puede abrir el navegador ni, sin clave,
+consultar PageSpeed: el análisis de la web lleva tiempo sin poder hacerse allí, y
+hasta el 30-11 se rellenaba con cifras inventadas. Decisión pendiente en
+`docs/pending-human.md`.
+
+**Cómo se deshace.** Rama sin fusionar. Si se fusiona y hay que volver:
+revertir sus commits; el cliente y las dos rutas van en el mismo despliegue.
+
+**Qué queda.** Fuentes oficiales (INE y Eurostat) en curso; ofertas en vivo
+(Adzuna, necesita clave) y lenguajes de GitHub en España (Innovation Graph),
+pendientes.

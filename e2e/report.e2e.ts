@@ -11,7 +11,9 @@ import fs from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
-const FIXTURE = fs.readFileSync(new URL('./fixture-report.json', import.meta.url), 'utf8');
+const WEB = fs.readFileSync(new URL('./fixture-web.json', import.meta.url), 'utf8');
+const PROFILE = fs.readFileSync(new URL('./fixture-profile.json', import.meta.url), 'utf8');
+const json = (body: string) => ({ status: 200, contentType: 'application/json', body });
 const OUT = new URL('./out/', import.meta.url);
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -57,10 +59,15 @@ for (const vp of VIEWPORTS) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    let sent: Record<string, unknown> | null = null;
+    let sentWeb: Record<string, unknown> | null = null;
+    let sentProfile: Record<string, unknown> | null = null;
     await page.route('**/api/audit', async (route) => {
-      sent = route.request().postDataJSON();
-      await route.fulfill({ status: 200, contentType: 'application/json', body: FIXTURE });
+      sentWeb = route.request().postDataJSON();
+      await route.fulfill(json(WEB));
+    });
+    await page.route('**/api/profile', async (route) => {
+      sentProfile = route.request().postDataJSON();
+      await route.fulfill(json(PROFILE));
     });
 
     await page.goto(BASE);
@@ -70,7 +77,8 @@ for (const vp of VIEWPORTS) {
     await page.getByRole('button', { name: 'Analizar' }).click();
 
     await page.getByRole('heading', { name: 'Ana Pérez' }).waitFor();
-    assert.deepEqual(sent, { url: 'anaperez.example', github: 'anaperez' });
+    assert.deepEqual(sentWeb, { url: 'anaperez.example' }); // la web no necesita el GitHub
+    assert.deepEqual(sentProfile, { url: 'anaperez.example', github: 'anaperez' });
 
     // 1 · Web
     await page.getByText('1 rotos').waitFor();
@@ -113,6 +121,9 @@ for (const vp of VIEWPORTS) {
     await page.getByLabel(/Tu salario bruto anual/).fill('42k');
     await page.getByText(/Cobras más que el \d+ % de los perfiles como el tuyo/).waitFor();
     assert.equal(calls, 0, 'el salario no debe salir del navegador');
+    // Segunda fuente, con su muestra a la vista
+    await page.getByRole('heading', { name: 'Segunda opinión' }).waitFor();
+    await page.getByText(/17 respuestas/).first().waitFor();
     await noHorizontalScroll(page, 'salario');
     await page.screenshot({ path: new URL(`${vp.name}-4-salario.png`, OUT).pathname, fullPage: true });
 
@@ -129,3 +140,49 @@ for (const vp of VIEWPORTS) {
     await page.close();
   });
 }
+
+// Los dos análisis van por separado: el perfil se ve aunque la web siga.
+test('el perfil llega antes que la web y se puede usar mientras tanto', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  let releaseWeb!: () => void;
+  const webGate = new Promise<void>((r) => (releaseWeb = r));
+  await page.route('**/api/audit', async (route) => {
+    await webGate;
+    await route.fulfill(json(WEB));
+  });
+  await page.route('**/api/profile', (route) => route.fulfill(json(PROFILE)));
+
+  await page.goto(BASE);
+  await page.getByPlaceholder('https://tuportafolio.dev').fill('anaperez.example');
+  await page.getByRole('button', { name: 'Analizar' }).click();
+
+  await page.getByText('Analizando tu web').waitFor();
+  await page.getByText('Tu perfil ya está listo.').waitFor();
+  await page.getByRole('button', { name: 'Ver tu perfil' }).click();
+  await page.getByText('Salud del perfil').waitFor();
+  await page.getByRole('tab', { name: /Mercado/ }).click();
+  await page.getByRole('heading', { name: 'Tu lugar en el mercado', exact: true }).waitFor();
+  // La ficha avisa de que falta la web en vez de darla por buena
+  await page.getByRole('tab', { name: /Ficha/ }).click();
+  await page.getByText(/Falta la web/).waitFor();
+
+  releaseWeb();
+  await page.getByRole('tab', { name: /Web/ }).click();
+  await page.getByText('1 rotos').waitFor();
+  await page.close();
+});
+
+test('si el perfil tarda, el mercado se puede rellenar a mano', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.route('**/api/audit', (route) => route.fulfill(json(WEB)));
+  await page.route('**/api/profile', () => undefined); // no responde nunca
+  await page.goto(BASE);
+  await page.getByPlaceholder('https://tuportafolio.dev').fill('anaperez.example');
+  await page.getByRole('button', { name: 'Analizar' }).click();
+  await page.getByRole('tab', { name: /Mercado/ }).click();
+  await page.getByRole('button', { name: 'Prefiero rellenarlo yo' }).click();
+  await page.getByLabel('Rol').selectOption('Data Engineer');
+  await page.getByLabel('Experiencia').selectOption('2-5');
+  await page.getByRole('heading', { name: 'Tu lugar en el mercado', exact: true }).waitFor();
+  await page.close();
+});

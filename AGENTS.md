@@ -13,11 +13,13 @@ src/lib/github.ts           API pública de GitHub + resumen (puro salvo fetchGi
 src/lib/stack.ts            Tecnologías por reglas, con los nombres del informe de Manfred
 src/lib/profile.ts          Valida lo que propone el modelo y arma las comprobaciones (puro)
 src/lib/profileAudit.ts     Orquesta GitHub + modelo + comprobaciones
+src/lib/safeUrl.ts          Defensa SSRF: toda petición a una URL del usuario pasa por aquí
+src/lib/pageReader.ts       Lee la página como HTML para el perfil (sin navegador)
 src/lib/market.ts           Lectura de mercado con los datos de Manfred (puro, también en el cliente)
-src/data/market/*.json      Datos de Manfred (CC BY-NC 4.0), generados por scripts/extraer-manfred.mjs
-src/app/api/audit/route.ts  Orquesta todo y arma el informe
+src/data/market/*.json      Datos de mercado; licencia de cada uno en src/data/market/LICENCIAS.md
+src/app/api/audit/route.ts  La web: navegador + PageSpeed + receta
+src/app/api/profile/route.ts El perfil: HTML + GitHub + modelo (en paralelo con el anterior)
 src/app/components/         Pestañas del informe e iconos
-src/data/reports/*.json     Informes guardados (ignorados en git; sin la parte de perfil)
 ```
 
 Variables: `OPENROUTER_API_KEY` (sin ella no hay receta ni lectura del perfil
@@ -58,6 +60,13 @@ arrancada. La CI hace todo eso en cada subida.
   El script no ejecuta nada (solo lee literales) y falla si cambia la forma.
   Después, `npm test`: hay tests que cuadran cifras con el texto del informe.
 - **El salario no sale del navegador.** El e2e lo comprueba.
+- **Toda petición a una dirección que escribe el usuario pasa por
+  `safeUrl.ts`** (`safeGet`, `assertPublicHost`). Nada de `fetch` directo a una
+  URL ajena, ni excepciones "para desarrollo": se prueba contra webs públicas.
+- **Web y perfil son dos flujos.** El perfil no puede depender del navegador:
+  en Vercel no hay. Si se añade algo al perfil, que funcione con el HTML.
+- **Stack Overflow es ODbL:** el JSON derivado se publica bajo ODbL y se cita
+  con su n. Con menos de 10 respuestas, la celda es `null`.
 
 ## Resuelto: el aprobado falso del scraper (30-11-2026)
 

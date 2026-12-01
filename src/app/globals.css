@@ -1089,3 +1089,17 @@ footer .legal-links a {
   .stat { padding: 0.7rem 0.8rem; }
   .stat-value { font-size: 1.3rem; }
 }
+
+/* Cada flujo carga por su lado */
+.spinner {
+  display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; vertical-align: -0.1em;
+  animation: spin 0.8s linear infinite; opacity: 0.8;
+}
+.spinner.big { width: 2rem; height: 2rem; border-width: 3px; margin: 0.25rem 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.health-score-ring.loading { border-color: var(--border-color-glow); }
+.tab .spinner { color: var(--color-cyan); margin-left: 0.15rem; }
+.note.center { justify-content: center; text-align: center; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--color-cyan); text-decoration: underline; cursor: pointer; min-height: 0; }
+.detail-section-card a:not(.repo-name), .note a, .factor-body a { color: var(--color-cyan); }

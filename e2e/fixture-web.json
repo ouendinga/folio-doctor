@@ -1,0 +1,60 @@
+{
+ "id": "00000000-0000-4000-8000-000000000000",
+ "url": "https://anaperez.example",
+ "timestamp": "2026-11-30T12:00:00.000Z",
+ "lighthouse": {
+  "performance": 88,
+  "accessibility": 96,
+  "bestPractices": 100,
+  "seo": 92,
+  "measured": true
+ },
+ "links": {
+  "total": 3,
+  "broken": 1,
+  "items": [
+   {
+    "url": "https://github.com/anaperez",
+    "text": "GitHub",
+    "status": 200,
+    "ok": true,
+    "type": "external"
+   },
+   {
+    "url": "https://anaperez.example/cv.pdf",
+    "text": "CV",
+    "status": 200,
+    "ok": true,
+    "type": "internal"
+   },
+   {
+    "url": "https://ticketeo.example",
+    "text": "Ticketeo",
+    "status": 404,
+    "ok": false,
+    "type": "external"
+   }
+  ]
+ },
+ "buttons": {
+  "total": 1,
+  "broken": 1,
+  "items": [
+   {
+    "selector": "btn-0",
+    "text": "Contacto",
+    "tag": "BUTTON",
+    "hasHover": true,
+    "isClickableAreaOk": false,
+    "issues": [
+     "Área táctil muy pequeña (80x32px). El estándar es mínimo 44x44px."
+    ]
+   }
+  ]
+ },
+ "consoleErrors": [],
+ "screenshots": {},
+ "advice": "### Diagnóstico general\nSe entiende que eres backend.\n\n### Receta\n1. Arregla el enlace roto de Ticketeo.\n2. Agranda el botón de contacto.",
+ "overallScore": 79,
+ "scraperRan": true
+}

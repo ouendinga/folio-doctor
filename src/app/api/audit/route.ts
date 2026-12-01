@@ -1,51 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
 import { runScraper } from '@/lib/scraper';
 import { fetchLighthouseScores } from '@/lib/lighthouse';
 import { generateAdvisorAdvice } from '@/lib/advisor';
-import { runProfileAudit } from '@/lib/profileAudit';
 import { computeWebScore } from '@/lib/score';
 import { AuditReport } from '@/lib/types';
+import { assertPublicHost, normalizeTargetUrl, UnsafeUrlError } from '@/lib/safeUrl';
 
 export async function POST(req: NextRequest) {
   try {
-    const { url, github } = await req.json();
+    const { url } = await req.json();
 
     if (!url) {
       return NextResponse.json({ error: 'Falta el parámetro url' }, { status: 400 });
     }
 
-    // Normalize URL
-    let targetUrl = url.trim();
-    if (!/^https?:\/\//i.test(targetUrl)) {
-      targetUrl = `https://${targetUrl}`;
-    }
-
+    // La dirección la escribe el usuario: nada de redes privadas (SSRF).
+    let targetUrl: string;
     try {
-      new URL(targetUrl);
-    } catch {
-      return NextResponse.json({ error: 'URL inválida' }, { status: 400 });
+      const u = normalizeTargetUrl(url);
+      await assertPublicHost(u);
+      targetUrl = u.toString();
+    } catch (e) {
+      const msg = e instanceof UnsafeUrlError ? e.message : 'No se encuentra esa dirección';
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
     console.log(`[FolioDoctor] Iniciando auditoría clínica para: ${targetUrl}`);
 
-    // PageSpeed es lo más lento: arranca ya y se espera al final.
-    const lighthousePromise = fetchLighthouseScores(targetUrl);
-    const scraperResult = await runScraper(targetUrl);
-
-    // Con el texto y los enlaces de la página, el perfil (GitHub + modelo)
-    // corre mientras PageSpeed termina.
-    const [lighthouseResult, profile] = await Promise.all([
-      lighthousePromise,
-      runProfileAudit({
-        targetUrl,
-        pageText: scraperResult.pageText,
-        links: scraperResult.links,
-        scraperRan: scraperResult.ran,
-        githubInput: typeof github === 'string' ? github : null,
-      }),
+    // Solo la web, como siempre. El perfil va por su lado (/api/profile), en
+    // paralelo desde el navegador, para no esperar el uno al otro.
+    const [scraperResult, lighthouseResult] = await Promise.all([
+      runScraper(targetUrl),
+      fetchLighthouseScores(targetUrl),
     ]);
 
     // Request AI Advice
@@ -55,8 +42,7 @@ export async function POST(req: NextRequest) {
       scraperResult.links,
       scraperResult.buttons,
       scraperResult.consoleErrors,
-      scraperResult.pageText,
-      profile
+      scraperResult.pageText
     );
 
     const brokenLinksCount = scraperResult.links.filter(l => !l.ok).length;
@@ -92,27 +78,7 @@ export async function POST(req: NextRequest) {
       advice,
       overallScore,
       scraperRan: scraperResult.ran,
-      profile,
     };
-
-    // Copia en disco (best-effort) SIN la parte de perfil: nombre, ciudad y
-    // experiencia de una persona no hace falta guardarlos para nada.
-    try {
-      const reportsDir = path.join(process.cwd(), 'src', 'data', 'reports');
-      if (!fs.existsSync(reportsDir)) {
-        fs.mkdirSync(reportsDir, { recursive: true });
-      }
-      const { profile: _omit, ...stored } = report;
-      void _omit;
-
-      fs.writeFileSync(
-        path.join(reportsDir, `${id}.json`),
-        JSON.stringify(stored, null, 2),
-        'utf-8'
-      );
-    } catch (fsError) {
-      console.warn('[FolioDoctor] No se pudo guardar el reporte en disco:', fsError);
-    }
 
     console.log(`[FolioDoctor] Auditoría completada con éxito. ID: ${id}, Puntuación: ${overallScore}`);
 

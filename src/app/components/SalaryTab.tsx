@@ -44,6 +44,51 @@ function PercentileStrip({ q, yours }: { q: number[]; yours: number | null }) {
   );
 }
 
+function SecondOpinionCard({ reading }: { reading: MarketReading }) {
+  const so = reading.secondOpinion!;
+  const c = so.cell;
+  const manfred = reading.salary.earn?.[2] ?? null;
+  const diff = manfred ? Math.round(((c.p50 - manfred) / manfred) * 100) : null;
+  return (
+    <section className="detail-section-card">
+      <h3>
+        <Icon name="quote" /> Segunda opinión
+      </h3>
+      <p className="small muted">
+        Encuesta de <a href={so.url} target="_blank" rel="noopener noreferrer">Stack Overflow 2025</a>, solo quien responde desde España (licencia{' '}
+        <a href={so.licenseUrl} target="_blank" rel="noopener noreferrer">ODbL 1.0</a>). Es otra muestra, más pequeña e internacional: sirve para
+        contrastar, no para afinar.
+      </p>
+      <div className="stat-tiles">
+        <div className="tile">
+          <span className="tile-label">{so.scope === 'rol' ? `${reading.role.name}, ${EXP_LABELS[reading.experience.bucket].toLowerCase()}` : `Todos los perfiles, ${EXP_LABELS[reading.experience.bucket].toLowerCase()}`}</span>
+          <span className="tile-value num">{fmtEur(c.p50)}</span>
+          <span className="tile-foot">
+            mediana · P25 {fmtEur(c.p25)} – P75 {fmtEur(c.p75)} · {c.n} respuestas
+          </span>
+        </div>
+        {manfred != null && diff != null && (
+          <div className="tile">
+            <span className="tile-label">Frente a Manfred (lo que se cobra)</span>
+            <span className="tile-value num">
+              {diff > 0 ? '+' : ''}
+              {diff} %
+            </span>
+            <span className="tile-foot">mediana de Manfred: {fmtEur(manfred)}</span>
+          </div>
+        )}
+      </div>
+      {(so.small || so.scope === 'todos') && (
+        <p className="note">
+          <Icon name="info" size={14} />
+          {so.scope === 'todos' ? 'No hay respuestas suficientes de tu rol: se compara con todos los perfiles de tu experiencia. ' : ''}
+          {so.small ? `Solo ${c.n} respuestas: tómalo como orientación.` : ''}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function SalaryTab({ reading, salary, setSalary }: { reading: MarketReading; salary: number | null; setSalary: (n: number | null) => void }) {
   const [raw, setRaw] = useState(salary ? String(salary) : '');
   const s = reading.salary;
@@ -126,6 +171,8 @@ export function SalaryTab({ reading, salary, setSalary }: { reading: MarketReadi
           </p>
         )}
       </section>
+
+      {reading.secondOpinion && <SecondOpinionCard reading={reading} />}
 
       {s.askPcts.length > 0 && (
         <section className="detail-section-card">

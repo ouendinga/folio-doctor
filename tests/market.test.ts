@@ -117,3 +117,31 @@ test('la mediana que pide un backend con 10+ años cuadra con el texto del infor
   const r = readMarket(data, { role: 'Backend Developer', exp: '>10', city: null, english: null, modality: null, stack: [], salary: null });
   assert.deepEqual(r.salary.askMedian, { value: 57700, openTop: false });
 });
+
+import { secondOpinion, type SoData } from '../src/lib/market.ts';
+const so = JSON.parse(fs.readFileSync(new URL('../src/data/market/stackoverflow-2025-es.json', import.meta.url), 'utf8')) as SoData;
+
+test('Stack Overflow: cita licencia ODbL y solo celdas con n ≥ 10', () => {
+  assert.match(so.meta.license, /ODbL/);
+  for (const cells of [so.allDevs, ...Object.values(so.byRole)]) {
+    for (const c of Object.values(cells)) if (c) assert.ok(c.n >= 10 && c.p25 <= c.p50 && c.p50 <= c.p75);
+  }
+});
+
+test('segunda opinión: tu rol si hay muestra; si no, todos; y se marca si es pequeña', () => {
+  const own = secondOpinion(so, 'Backend Developer', '5-10')!;
+  assert.equal(own.scope, 'rol');
+  assert.equal(own.cell.n, 17);
+  assert.equal(own.small, true);
+  const fallback = secondOpinion(so, 'QA & Testing', '5-10')!;
+  assert.equal(fallback.scope, 'todos');
+  assert.equal(secondOpinion({ ...so, allDevs: { ...so.allDevs, '<2': null } }, 'QA & Testing', '<2'), null);
+});
+
+test('la lectura lleva la segunda opinión y el uso en España de cada tecnología', () => {
+  const r = readMarket(data, { role: 'Full-Stack Developer', exp: '5-10', city: null, english: null, modality: null, stack: ['Python'], salary: null }, { so });
+  assert.equal(r.secondOpinion?.cell.p50, 49000);
+  assert.equal(r.stack[0].soPct, so.tech.Python);
+  // sin la segunda fuente, la lectura sigue igual
+  assert.equal(readMarket(data, { role: 'Full-Stack Developer', exp: '5-10', city: null, english: null, modality: null, stack: [], salary: null }).secondOpinion, null);
+});

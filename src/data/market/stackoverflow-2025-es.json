@@ -1,0 +1,240 @@
+{
+  "meta": {
+    "source": "Stack Overflow Developer Survey 2025 (microdatos), solo Country = Spain",
+    "url": "https://survey.stackoverflow.co/2025/",
+    "license": "ODbL 1.0 (datos); DbCL 1.0 (contenidos)",
+    "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "edition": "2025",
+    "respondentsSpain": 717,
+    "withSalarySpain": 544,
+    "method": "Respuestas con Country=Spain; salario anual bruto en EUR (CompTotal si la moneda es EUR; si no, ConvertedCompYearly en USD / 1.1601, mediana EUR->USD implícita de la propia encuesta), descartando < 8000 o > 400000 EUR y quien no declara WorkExp. Experiencia = WorkExp (años profesionales); percentiles inclusivos redondeados a 500; celdas con n < 10 = null; DevType es multirrespuesta, así que una persona cuenta en cada rol marcado.",
+    "extractedAt": "2026-12-01"
+  },
+  "byRole": {
+    "Backend Developer": {
+      "<2": null,
+      "2-5": {
+        "n": 11,
+        "p25": 27500,
+        "p50": 32000,
+        "p75": 51000
+      },
+      "5-10": {
+        "n": 17,
+        "p25": 32000,
+        "p50": 43000,
+        "p75": 65000
+      },
+      ">10": {
+        "n": 57,
+        "p25": 55000,
+        "p50": 70000,
+        "p75": 90000
+      }
+    },
+    "Data Analyst & BI": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": null
+    },
+    "Data Engineer": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": {
+        "n": 12,
+        "p25": 59000,
+        "p50": 70000,
+        "p75": 73000
+      }
+    },
+    "Data Scientist": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": null
+    },
+    "DevOps & SRE": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": {
+        "n": 16,
+        "p25": 56000,
+        "p50": 67500,
+        "p75": 74000
+      }
+    },
+    "Engineering Management": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": {
+        "n": 19,
+        "p25": 50500,
+        "p50": 80000,
+        "p75": 108500
+      }
+    },
+    "Frontend Developer": {
+      "<2": null,
+      "2-5": null,
+      "5-10": {
+        "n": 11,
+        "p25": 36000,
+        "p50": 41500,
+        "p75": 60000
+      },
+      ">10": {
+        "n": 14,
+        "p25": 58500,
+        "p50": 64000,
+        "p75": 73500
+      }
+    },
+    "Full-Stack Developer": {
+      "<2": null,
+      "2-5": {
+        "n": 23,
+        "p25": 21500,
+        "p50": 25000,
+        "p75": 31000
+      },
+      "5-10": {
+        "n": 27,
+        "p25": 36500,
+        "p50": 49000,
+        "p75": 64500
+      },
+      ">10": {
+        "n": 88,
+        "p25": 46000,
+        "p50": 57500,
+        "p75": 80000
+      }
+    },
+    "ML Engineer": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": null
+    },
+    "Mobile Developer": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": {
+        "n": 13,
+        "p25": 60000,
+        "p50": 70000,
+        "p75": 80000
+      }
+    },
+    "Product Manager": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": null
+    },
+    "Project & Delivery Manager": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": null
+    },
+    "QA & Testing": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": null
+    },
+    "Software Architect": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": {
+        "n": 60,
+        "p25": 48000,
+        "p50": 60000,
+        "p75": 85000
+      }
+    },
+    "SysAdmin": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": null
+    },
+    "Security Engineer": {
+      "<2": null,
+      "2-5": null,
+      "5-10": null,
+      ">10": null
+    }
+  },
+  "allDevs": {
+    "<2": {
+      "n": 24,
+      "p25": 19500,
+      "p50": 23000,
+      "p75": 28000
+    },
+    "2-5": {
+      "n": 68,
+      "p25": 22000,
+      "p50": 28000,
+      "p75": 34000
+    },
+    "5-10": {
+      "n": 98,
+      "p25": 35500,
+      "p50": 50000,
+      "p75": 70000
+    },
+    ">10": {
+      "n": 354,
+      "p25": 50000,
+      "p50": 60000,
+      "p75": 81000
+    }
+  },
+  "tech": {
+    "Python": 60.0,
+    "Java": 29.9,
+    "Node.js": 48.3,
+    "PHP": 22.5,
+    "C#": 22.5,
+    "C++": 17.8,
+    "Go": 13.9,
+    "Ruby": 6.8,
+    "Rust": 12.5,
+    "React": 41.9,
+    "Angular": 20.0,
+    "Vue": 21.9,
+    "Kotlin": 12.2,
+    "Swift": 5.6,
+    "R": 6.3,
+    "Scala": 2.9,
+    "AWS": 47.9,
+    "Azure": 22.2,
+    "Kubernetes": 30.5,
+    "Google Cloud": 29.7,
+    "Bash": 47.3,
+    "Terraform": 16.7,
+    "Ansible": 12.1,
+    "PowerShell": 18.6,
+    "SQL": 59.4,
+    "TypeScript": 40.2,
+    "JavaScript": 63.7,
+    "CSS": 59.2,
+    "Docker": 76.3,
+    "PostgreSQL": 58.1,
+    "Spring Boot": 18.4
+  },
+  "workMode": {
+    "remote": 44.2,
+    "hybrid": 44.0,
+    "onsite": 11.8
+  }
+}

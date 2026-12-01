@@ -70,6 +70,18 @@ ordenado: lo roto de la web, lo que falla del perfil y lo que proponen los datos
 («aprende Azure: la piden el 17,6 % de las ofertas y la usa el 10,5 % del
 talento»). Se descarga en Markdown o PDF.
 
+### Dos análisis a la vez
+
+La web (navegador + PageSpeed, lo lento) y el perfil (la página leída como HTML
++ GitHub + modelo) se piden en paralelo y cada pestaña se pinta cuando llega lo
+suyo: el perfil suele estar en unos segundos, mientras la web sigue. El perfil
+no necesita navegador, así que funciona también donde Chromium no arranca.
+
+Toda petición a una dirección que escribe el usuario —la página, sus enlaces y
+lo que esa página carga dentro del navegador— pasa por una defensa SSRF
+(`src/lib/safeUrl.ts`): solo IP públicas, validadas en la propia conexión, y
+cada redirección revalidada.
+
 ### De dónde salen las cifras
 
 Del [Tech Career Report 2026 de Manfred](https://www.getmanfred.com/tech-career-report)
@@ -85,6 +97,13 @@ y están en `src/lib/market.ts`, con tests que cuadran el resultado con las
 cifras que publica el informe (p. ej. un backend con 10+ años pide 57.700 €).
 **Por esa licencia, FolioDoctor no puede tener uso comercial mientras use estos
 datos.**
+
+Como **segunda opinión** del salario y del uso de cada tecnología, la
+[Stack Overflow Developer Survey 2025](https://survey.stackoverflow.co/2025/),
+solo quien responde desde España (717 respuestas, 544 con salario), bajo
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Es una muestra
+mucho menor: se enseña siempre con su número de respuestas, y por debajo de 10
+no se enseña. Licencias de cada fichero en `src/data/market/LICENCIAS.md`.
 
 ## Stack
 

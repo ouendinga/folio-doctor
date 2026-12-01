@@ -52,7 +52,6 @@ export interface AuditReport {
   advice?: string; // OpenRouter Markdown output
   overallScore: number | null; // 0-100; null si no se pudo medir nada
   scraperRan?: boolean; // false = el navegador no abrió la página
-  profile?: ProfileReport; // opcional: los informes antiguos no lo traen
 }
 
 // ── Perfil profesional ────────────────────────────────────────────────────
@@ -133,4 +132,6 @@ export interface ProfileReport {
   github: GithubSummary;
   checks: ProfileCheck[];
   score: number | null; // % ponderado de lo que se pudo comprobar
+  // Cómo se leyó la página para el perfil (sin navegador si se puede).
+  page?: { via: 'html' | 'navegador' | 'ninguno'; ok: boolean; chars: number; reason?: string };
 }

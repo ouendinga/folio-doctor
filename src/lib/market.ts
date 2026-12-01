@@ -58,6 +58,47 @@ export interface MarketData {
   };
 }
 
+// Segunda opinión: encuesta de Stack Overflow 2025, quien responde desde España
+// (ODbL 1.0). Muestra mucho menor que la de Manfred: se enseña con su n.
+export interface SoCell {
+  n: number;
+  p25: number;
+  p50: number;
+  p75: number;
+}
+export interface SoData {
+  meta: { source: string; url: string; license: string; licenseUrl: string; edition: string; respondentsSpain: number; withSalarySpain: number; method: string };
+  byRole: Record<string, Record<ExpBucket, SoCell | null>>;
+  allDevs: Record<ExpBucket, SoCell | null>;
+  tech: Record<string, number>;
+  workMode: Record<Modality, number>;
+}
+
+export interface SecondOpinion {
+  source: string;
+  url: string;
+  license: string;
+  licenseUrl: string;
+  scope: 'rol' | 'todos'; // si no hay muestra de tu rol, la de todos los perfiles
+  cell: SoCell;
+  small: boolean; // menos de 30 respuestas: orientativo
+}
+
+export function secondOpinion(so: SoData, role: string, exp: ExpBucket): SecondOpinion | null {
+  const own = so.byRole[role]?.[exp] ?? null;
+  const cell = own ?? so.allDevs[exp] ?? null;
+  if (!cell) return null;
+  return {
+    source: so.meta.source,
+    url: so.meta.url,
+    license: so.meta.license,
+    licenseUrl: so.meta.licenseUrl,
+    scope: own ? 'rol' : 'todos',
+    cell,
+    small: cell.n < 30,
+  };
+}
+
 // Los roles del talento (encuesta de Manfred) y los de las ofertas (TheirStack)
 // no usan la misma lista. Este cruce es nuestro; los dos roles sin pareja se
 // quedan sin lectura de tensión en vez de inventarles una.
@@ -206,6 +247,7 @@ export interface TechReading {
   tension: number | null;
   verdict: TensionVerdict | null;
   trendPts: number | null; // puntos ganados o perdidos en ofertas en un año
+  soPct?: number | null; // % de quien responde desde España en Stack Overflow que la usa
 }
 
 export interface Suggestion {
@@ -247,6 +289,7 @@ export interface MarketReading {
   stack: TechReading[];
   tiers: { tier: number; name: string; lo: number; mid: number; hi: number; withVariable: [number, number] | null }[];
   suggestions: Suggestion[];
+  secondOpinion: SecondOpinion | null;
 }
 
 const LEVEL_FOR_BUCKET: Record<ExpBucket, number> = { '<2': 0, '2-5': 1, '5-10': 2, '>10': 3 };
@@ -280,7 +323,7 @@ const fmtPct = (n: number) => `${n.toLocaleString('es-ES', { maximumFractionDigi
 const fmtEur = (n: number) => `${n.toLocaleString('es-ES')} €`;
 const fmtX = (n: number) => `${n.toLocaleString('es-ES', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}×`;
 
-export function readMarket(data: MarketData, profile: MarketProfile): MarketReading {
+export function readMarket(data: MarketData, profile: MarketProfile, extra: { so?: SoData } = {}): MarketReading {
   const { talent, offers, cross } = data;
   const role = profile.role;
   const exp = profile.exp;
@@ -320,7 +363,9 @@ export function readMarket(data: MarketData, profile: MarketProfile): MarketRead
   // Stack
   const catalog = techCatalog(data);
   const mine = new Set(profile.stack.map(canonicalTech));
-  const stack = catalog.filter((t) => mine.has(t.name));
+  const stack = catalog
+    .filter((t) => mine.has(t.name))
+    .map((t) => (extra.so ? { ...t, soPct: extra.so.tech[t.name] ?? null } : t));
 
   // Tiers por tipo de empresa (perfil senior, salario base)
   const tiers = cross.tiers.map(([t, name, lo, mid, hi]) => ({
@@ -376,6 +421,7 @@ export function readMarket(data: MarketData, profile: MarketProfile): MarketRead
     stack,
     tiers,
     suggestions: [],
+    secondOpinion: extra.so ? secondOpinion(extra.so, role, exp) : null,
   };
   reading.suggestions = suggestionsFor(data, profile, reading, catalog);
   return reading;

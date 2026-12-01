@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { AuditReport } from '@/lib/types';
+import type { AuditReport, ProfileReport } from '@/lib/types';
 import { markdownToHtml, getScoreColorClass, getHealthStatusClass } from '@/lib/utils';
-import { bucketForYears, readMarket, roles as marketRoles, techCatalog, type MarketData } from '@/lib/market';
+import { bucketForYears, readMarket, roles as marketRoles, techCatalog, type MarketData, type SoData } from '@/lib/market';
 import marketJson from '@/data/market/manfred-tcr-2026.json';
+import soJson from '@/data/market/stackoverflow-2025-es.json';
 import { Icon, type IconName } from './components/Icon';
 import { ProfileTab } from './components/ProfileTab';
 import { MarketFormView, MarketReadingView, type MarketForm } from './components/MarketTab';
@@ -12,6 +13,7 @@ import { SalaryTab } from './components/SalaryTab';
 import { FichaTab } from './components/FichaTab';
 
 const MARKET = marketJson as unknown as MarketData;
+const SO = soJson as unknown as SoData;
 
 type Tab = 'web' | 'perfil' | 'mercado' | 'salario' | 'ficha';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -26,28 +28,60 @@ const SOURCE_TEXT = { web: 'de tu web', github: 'de tu GitHub', reglas: 'de tu w
 
 // Formulario de mercado inicial a partir de lo deducido. Lo que no se dedujo
 // queda vacío para que lo elija la persona, no con un valor por defecto.
-function initialForm(report: AuditReport): { form: MarketForm; from: Partial<Record<keyof MarketForm, string>> } {
-  const inf = report.profile?.inferred;
+const EMPTY_FORM: MarketForm = { role: null, exp: null, city: '', english: null, modality: null, stack: [] };
+
+function initialForm(profile: ProfileReport | null): { form: MarketForm; from: Partial<Record<keyof MarketForm, string>> } {
+  const inf = profile?.inferred;
+  if (!inf) return { form: EMPTY_FORM, from: {} };
   const known = new Set(techCatalog(MARKET).map((t) => t.name));
   const from: Partial<Record<keyof MarketForm, string>> = {};
-  if (inf?.role.value && inf.role.source) from.role = SOURCE_TEXT[inf.role.source];
-  if (inf?.years.value != null && inf.years.source) from.exp = SOURCE_TEXT[inf.years.source];
-  if (inf?.city.value && inf.city.source) from.city = SOURCE_TEXT[inf.city.source];
-  if (inf?.english.value != null && inf.english.source) from.english = SOURCE_TEXT[inf.english.source];
-  if (inf?.modality.value && inf.modality.source) from.modality = SOURCE_TEXT[inf.modality.source];
-  const stack = (inf?.stack ?? []).map((s) => s.name).filter((n) => known.has(n));
+  if (inf.role.value && inf.role.source) from.role = SOURCE_TEXT[inf.role.source];
+  if (inf.years.value != null && inf.years.source) from.exp = SOURCE_TEXT[inf.years.source];
+  if (inf.city.value && inf.city.source) from.city = SOURCE_TEXT[inf.city.source];
+  if (inf.english.value != null && inf.english.source) from.english = SOURCE_TEXT[inf.english.source];
+  if (inf.modality.value && inf.modality.source) from.modality = SOURCE_TEXT[inf.modality.source];
+  const stack = inf.stack.map((s) => s.name).filter((n) => known.has(n));
   if (stack.length) from.stack = 'de tu web y tu GitHub';
   return {
     form: {
-      role: inf?.role.value ?? null,
-      exp: inf?.years.value != null ? bucketForYears(inf.years.value) : null,
-      city: inf?.city.value ?? '',
-      english: inf?.english.value ?? null,
-      modality: inf?.modality.value ?? null,
+      role: inf.role.value,
+      exp: inf.years.value != null ? bucketForYears(inf.years.value) : null,
+      city: inf.city.value ?? '',
+      english: inf.english.value,
+      modality: inf.modality.value,
       stack,
     },
     from,
   };
+}
+
+// Cada análisis va por su lado: el de la web (navegador + PageSpeed, lento) y el
+// del perfil (HTML + GitHub + modelo). Cada pestaña espera solo al suyo.
+type Flow<T> = { state: 'loading' } | { state: 'ok'; data: T } | { state: 'error'; error: string };
+
+function Pending({ title, steps, step }: { title: string; steps?: string[]; step?: number }) {
+  return (
+    <div className="loading-container" aria-live="polite">
+      <div className="pulse-wrapper">
+        <div className="pulse-ring"></div>
+        <div className="heartbeat-icon">
+          <Icon name="heart-pulse" size={40} />
+        </div>
+      </div>
+      <div className="loading-text">
+        <h3>{title}</h3>
+        {steps && <p className="loading-step">{steps[step ?? 0]}</p>}
+      </div>
+    </div>
+  );
+}
+
+function FlowError({ what, error }: { what: string; error: string }) {
+  return (
+    <p className="note warn-note" role="alert">
+      <Icon name="triangle-alert" size={16} /> No se pudo analizar {what}: {error}
+    </p>
+  );
 }
 
 function WebTab({ report }: { report: AuditReport }) {
@@ -183,17 +217,36 @@ function NeedsChoice() {
   );
 }
 
-function Report({ report, onReset }: { report: AuditReport; onReset: () => void }) {
+function Report({
+  url,
+  web,
+  profile,
+  webStep,
+  startedAt,
+  onReset,
+}: {
+  url: string;
+  startedAt: number;
+  web: Flow<AuditReport>;
+  profile: Flow<ProfileReport>;
+  webStep: number;
+  onReset: () => void;
+}) {
   const [tab, setTab] = useState<Tab>('web');
-  const init = useMemo(() => initialForm(report), [report]);
-  const [form, setForm] = useState<MarketForm>(init.form);
+  const report = web.state === 'ok' ? web.data : null;
+  const prof = profile.state === 'ok' ? profile.data : null;
+  const profileDone = profile.state !== 'loading';
+  const init = useMemo(() => initialForm(prof), [prof]);
+  // Lo que toque la persona manda; hasta entonces, lo deducido (cuando llegue).
+  const [manualForm, setManualForm] = useState<MarketForm | null>(null);
+  const form = manualForm ?? (profileDone ? init.form : null);
   const [salary, setSalary] = useState<number | null>(null);
   const roles = useMemo(() => marketRoles(MARKET), []);
 
   const reading = useMemo(
     () =>
-      form.role && form.exp
-        ? readMarket(MARKET, { role: form.role, exp: form.exp, city: form.city || null, english: form.english, modality: form.modality, stack: form.stack, salary })
+      form?.role && form.exp
+        ? readMarket(MARKET, { role: form.role, exp: form.exp, city: form.city || null, english: form.english, modality: form.modality, stack: form.stack, salary }, { so: SO })
         : null,
     [form, salary],
   );
@@ -204,61 +257,69 @@ function Report({ report, onReset }: { report: AuditReport; onReset: () => void 
     document.getElementById('report-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     document.getElementById(`tab-${t}`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
   };
+  const host = new URL(url).hostname;
+  const pendingFor: Record<Tab, boolean> = {
+    web: web.state === 'loading',
+    perfil: profile.state === 'loading',
+    mercado: profile.state === 'loading' && !manualForm,
+    salario: profile.state === 'loading' && !manualForm,
+    ficha: web.state === 'loading' || profile.state === 'loading',
+  };
 
   const exportMarkdown = () => {
-    const md = `# Informe de FolioDoctor: ${new URL(report.url).hostname}
+    if (!report) return;
+    const md = `# Informe de FolioDoctor: ${host}
 
 - Web: ${report.url}
 - Fecha: ${new Date(report.timestamp).toLocaleString('es-ES')}
 - Salud de la web: ${report.overallScore ?? 'sin medir'}
-- Salud del perfil: ${report.profile?.score ?? 'sin medir'}
+- Salud del perfil: ${prof?.score ?? 'sin medir'}
 
 ${report.advice || ''}
 `;
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `foliodoctor-${new URL(report.url).hostname}.md`;
+    a.download = `foliodoctor-${host}.md`;
     document.body.appendChild(a);
     a.click();
     a.remove();
   };
 
+  const ring = (label: string, flow: Flow<unknown>, value: number | null | undefined) => (
+    <div className={`health-score-ring ${flow.state === 'loading' ? 'loading' : value == null ? 'unknown' : getHealthStatusClass(value)}`}>
+      <div className="health-score-value">
+        {flow.state === 'loading' ? <span className="spinner big" aria-label="Analizando" /> : (value ?? '—')}
+        <span>{label}</span>
+      </div>
+    </div>
+  );
+
   return (
     <div className="report-container">
       <div className="clinic-header-card">
         <div className="patient-info">
-          <h2>{report.profile?.inferred.name.value || new URL(report.url).hostname}</h2>
+          <h2>{prof?.inferred.name.value || host}</h2>
           <p>
-            <a href={report.url} target="_blank" rel="noreferrer" className="link">
-              {report.url}
+            <a href={url} target="_blank" rel="noreferrer" className="link">
+              {url}
             </a>
           </p>
-          <p className="timestamp">Analizado el {new Date(report.timestamp).toLocaleString('es-ES')}</p>
+          <p className="timestamp">{report ? `Analizado el ${new Date(report.timestamp).toLocaleString('es-ES')}` : 'Analizando…'}</p>
           <div className="button-group no-print">
             <button onClick={onReset} className="action-btn">
               <Icon name="rotate-ccw" size={16} /> Analizar otra
             </button>
-            <button onClick={exportMarkdown} className="action-btn">
-              <Icon name="file-text" size={16} /> Receta (.md)
-            </button>
+            {report && (
+              <button onClick={exportMarkdown} className="action-btn">
+                <Icon name="file-text" size={16} /> Receta (.md)
+              </button>
+            )}
           </div>
         </div>
         <div className="rings">
-          <div className={`health-score-ring ${report.overallScore == null ? 'unknown' : getHealthStatusClass(report.overallScore)}`}>
-            <div className="health-score-value">
-              {report.overallScore ?? '—'}
-              <span>Web</span>
-            </div>
-          </div>
-          {report.profile && (
-            <div className={`health-score-ring ${report.profile.score == null ? 'unknown' : getHealthStatusClass(report.profile.score)}`}>
-              <div className="health-score-value">
-                {report.profile.score ?? '—'}
-                <span>Perfil</span>
-              </div>
-            </div>
-          )}
+          {ring('Web', web, report?.overallScore)}
+          {ring('Perfil', profile, prof?.score)}
         </div>
       </div>
 
@@ -279,15 +340,39 @@ ${report.advice || ''}
             <span className="tab-step num">{i + 1}</span>
             <Icon name={t.icon} size={16} />
             {t.label}
+            {pendingFor[t.id] && <span className="spinner" aria-label="cargando" />}
           </button>
         ))}
       </nav>
 
       {TABS.map((t) => (
         <section key={t.id} id={`panel-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id} className="tab-panel">
-          {t.id === 'web' && <WebTab report={report} />}
+          {t.id === 'web' &&
+            (web.state === 'ok' ? (
+              <WebTab report={web.data} />
+            ) : web.state === 'error' ? (
+              <FlowError what="la web" error={web.error} />
+            ) : (
+              <div className="tab-panel-inner">
+                <Pending title="Analizando tu web" steps={PROGRESS} step={webStep} />
+                {prof && (
+                  <p className="note center">
+                    Tu perfil ya está listo.{' '}
+                    <button type="button" className="link-btn" onClick={() => go('perfil')}>
+                      Ver tu perfil
+                    </button>
+                  </p>
+                )}
+              </div>
+            ))}
           {t.id === 'perfil' &&
-            (report.profile ? <ProfileTab profile={report.profile} /> : <p className="note">Este informe no trae análisis de perfil.</p>)}
+            (profile.state === 'ok' ? (
+              <ProfileTab profile={profile.data} />
+            ) : profile.state === 'error' ? (
+              <FlowError what="el perfil" error={profile.error} />
+            ) : (
+              <Pending title="Leyendo tu web y tu GitHub" />
+            ))}
           {t.id === 'mercado' && (
             <div className="tab-panel-inner">
               <div className="panel-intro">
@@ -296,8 +381,19 @@ ${report.advice || ''}
                   <p>Tu rol, tu experiencia, tu inglés y tu stack, cruzados con 127.665 profesionales y 167.645 ofertas tech en España.</p>
                 </div>
               </div>
-              <MarketFormView data={MARKET} form={form} setForm={setForm} roles={roles} inferredFrom={init.from} />
-              {reading ? <MarketReadingView reading={reading} form={form} /> : <NeedsChoice />}
+              {form ? (
+                <>
+                  <MarketFormView data={MARKET} form={form} setForm={setManualForm} roles={roles} inferredFrom={manualForm ? {} : init.from} />
+                  {reading ? <MarketReadingView reading={reading} form={form} /> : <NeedsChoice />}
+                </>
+              ) : (
+                <>
+                  <Pending title="Rellenando tu lectura con lo que diga tu web" />
+                  <button type="button" className="action-btn" onClick={() => setManualForm(EMPTY_FORM)}>
+                    Prefiero rellenarlo yo
+                  </button>
+                </>
+              )}
             </div>
           )}
           {t.id === 'salario' &&
@@ -305,13 +401,24 @@ ${report.advice || ''}
               <SalaryTab reading={reading} salary={salary} setSalary={setSalary} />
             ) : (
               <div className="tab-panel-inner">
-                <NeedsChoice />
+                {form ? <NeedsChoice /> : <Pending title="Esperando a tu perfil" />}
                 <button type="button" className="action-btn" onClick={() => go('mercado')}>
                   <Icon name="arrow-left" size={16} /> Ir a Mercado
                 </button>
               </div>
             ))}
-          {t.id === 'ficha' && <FichaTab report={report} reading={reading} data={MARKET} salary={salary} />}
+          {t.id === 'ficha' && (
+            <FichaTab
+              url={url}
+              report={report}
+              profile={prof}
+              reading={reading}
+              data={MARKET}
+              salary={salary}
+              pending={{ web: web.state === 'loading', profile: profile.state === 'loading' }}
+              when={report ? Date.parse(report.timestamp) : startedAt}
+            />
+          )}
         </section>
       ))}
 
@@ -332,7 +439,9 @@ ${report.advice || ''}
         Datos de mercado: <a href={MARKET.meta.url} target="_blank" rel="noopener noreferrer">{MARKET.meta.source}</a> ({MARKET.meta.edition}),
         licencia <a href={MARKET.meta.licenseUrl} target="_blank" rel="noopener noreferrer">{MARKET.meta.license}</a>. Talento: lo que pide la
         comunidad Manfred para cambiar de trabajo; ofertas: las de los últimos 12 meses recogidas por TheirStack. FolioDoctor selecciona y cruza
-        las cifras sin modificarlas; la tensión, la mediana por franjas y el percentil son cálculos nuestros.
+        las cifras sin modificarlas; la tensión, la mediana por franjas y el percentil son cálculos nuestros. Segunda opinión:{' '}
+        <a href={SO.meta.url} target="_blank" rel="noopener noreferrer">Stack Overflow Developer Survey {SO.meta.edition}</a>, {SO.meta.respondentsSpain}{' '}
+        respuestas desde España, licencia <a href={SO.meta.licenseUrl} target="_blank" rel="noopener noreferrer">ODbL 1.0</a>.
       </p>
     </div>
   );
@@ -346,43 +455,66 @@ const PROGRESS = [
   'Escribiendo la receta…',
 ];
 
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data as T;
+}
+
+const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Error de red o tiempo agotado.');
+
 export default function Home() {
   const [url, setUrl] = useState('');
   const [github, setGithub] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [session, setSession] = useState<{ id: number; url: string } | null>(null);
+  const [web, setWeb] = useState<Flow<AuditReport>>({ state: 'loading' });
+  const [profile, setProfile] = useState<Flow<ProfileReport>>({ state: 'loading' });
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [report, setReport] = useState<AuditReport | null>(null);
 
+  const webLoading = !!session && web.state === 'loading';
   useEffect(() => {
-    if (!loading) return;
+    if (!webLoading) return;
     const id = setInterval(() => setStep((s) => Math.min(s + 1, PROGRESS.length - 1)), 6000);
     return () => clearInterval(id);
-  }, [loading]);
+  }, [webLoading]);
 
-  const handleAudit = async (e: React.FormEvent) => {
+  const handleAudit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!url) return;
-    setStep(0);
-    setLoading(true);
-    setError(null);
-    setReport(null);
+    const target = url.trim();
+    if (!target) return;
+    let shown: string;
     try {
-      const res = await fetch('/api/audit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, github: github.trim() || undefined }),
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || 'No se pudo analizar la web.');
-      }
-      setReport(await res.json());
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error de red o tiempo agotado. Inténtalo de nuevo.');
-    } finally {
-      setLoading(false);
+      shown = new URL(/^https?:\/\//i.test(target) ? target : `https://${target}`).toString();
+    } catch {
+      setError('Esa dirección no es válida.');
+      return;
     }
+    const id = Date.now();
+    setError(null);
+    setStep(0);
+    setWeb({ state: 'loading' });
+    setProfile({ state: 'loading' });
+    setSession({ id, url: shown });
+    // Los dos a la vez; cada uno pinta lo suyo cuando llega. Si la persona ya
+    // ha pedido otro análisis, la respuesta vieja se descarta.
+    const still = (fn: () => void) => setSession((cur) => (cur?.id === id ? (fn(), cur) : cur));
+    postJson<AuditReport>('/api/audit', { url: target }).then(
+      (data) => still(() => setWeb({ state: 'ok', data })),
+      (err) => still(() => setWeb({ state: 'error', error: errorText(err) })),
+    );
+    postJson<ProfileReport>('/api/profile', { url: target, github: github.trim() || undefined }).then(
+      (data) => still(() => setProfile({ state: 'ok', data })),
+      (err) => still(() => setProfile({ state: 'error', error: errorText(err) })),
+    );
+  };
+
+  const reset = () => {
+    setSession(null);
+    setUrl('');
+    setGithub('');
+    setError(null);
   };
 
   return (
@@ -401,7 +533,7 @@ export default function Home() {
       </header>
 
       <main>
-        {!report && !loading && (
+        {!session && (
           <section className="hero">
             <h1>Tu portafolio, tu perfil y tu lugar en el mercado</h1>
             <p>
@@ -424,7 +556,7 @@ export default function Home() {
                     onChange={(e) => setUrl(e.target.value)}
                     required
                   />
-                  <button type="submit" className="submit-btn" disabled={!url}>
+                  <button type="submit" className="submit-btn" disabled={!url.trim()}>
                     Analizar
                   </button>
                 </div>
@@ -458,32 +590,7 @@ export default function Home() {
           </section>
         )}
 
-        {loading && (
-          <div className="loading-container" aria-live="polite">
-            <div className="pulse-wrapper">
-              <div className="pulse-ring"></div>
-              <div className="heartbeat-icon">
-                <Icon name="heart-pulse" size={40} />
-              </div>
-            </div>
-            <div className="loading-text">
-              <h3>Analizando</h3>
-              <p className="loading-step">{PROGRESS[step]}</p>
-            </div>
-          </div>
-        )}
-
-        {report && !loading && (
-          <Report
-            report={report}
-            onReset={() => {
-              setReport(null);
-              setUrl('');
-              setGithub('');
-              setError(null);
-            }}
-          />
-        )}
+        {session && <Report key={session.id} url={session.url} startedAt={session.id} web={web} profile={profile} webStep={step} onReset={reset} />}
       </main>
 
       <footer>

@@ -1,4 +1,52 @@
 import { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult } from './types';
+import { assertPublicHost, safeGet, UnsafeUrlError } from './safeUrl';
+import type { Page } from 'playwright';
+
+// Lo que pida la página dentro del navegador también pasa por la defensa SSRF:
+// una web puede cargar una imagen de 169.254.169.254 para que la pida el servidor.
+async function blockPrivateRequests(page: Page) {
+  const verdict = new Map<string, Promise<boolean>>();
+  await page.route('**/*', async (route) => {
+    let host = '';
+    try {
+      const u = new URL(route.request().url());
+      if (u.protocol === 'data:' || u.protocol === 'blob:') return route.continue();
+      host = u.hostname;
+      if (!verdict.has(host)) verdict.set(host, assertPublicHost(u).then(() => true, () => false));
+    } catch {
+      return route.abort();
+    }
+    return (await verdict.get(host)) ? route.continue() : route.abort('blockedbyclient');
+  });
+}
+
+// Lectura ligera con navegador (texto y enlaces), para el perfil cuando la web
+// se pinta con JavaScript. null si aquí no hay navegador.
+export async function readPageInBrowser(targetUrl: string): Promise<{ text: string; links: { url: string; text: string }[] } | null> {
+  let playwright;
+  try {
+    playwright = await import('playwright');
+    await assertPublicHost(new URL(targetUrl));
+  } catch {
+    return null;
+  }
+  let browser;
+  try {
+    browser = await playwright.chromium.launch({ headless: true });
+    const page = await browser.newPage();
+    await blockPrivateRequests(page);
+    await page.goto(targetUrl, { waitUntil: 'load', timeout: 20000 });
+    await page.waitForTimeout(1500);
+    return await page.evaluate(() => ({
+      text: document.body?.innerText || '',
+      links: Array.from(document.querySelectorAll('a')).map((a) => ({ url: a.href, text: (a.innerText || a.title || '').trim() })),
+    }));
+  } catch {
+    return null;
+  } finally {
+    await browser?.close().catch(() => undefined);
+  }
+}
 
 export interface ScraperResult {
   // false = el navegador no llegó a abrir la página. Sin esto, "0 enlaces rotos"
@@ -69,6 +117,8 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
     });
 
     const page = await context.newPage();
+    await assertPublicHost(new URL(targetUrl));
+    await blockPrivateRequests(page);
 
     // Listen to console errors
     page.on('pageerror', (err) => {
@@ -149,23 +199,21 @@ export async function runScraper(targetUrl: string): Promise<ScraperResult> {
       }
 
       try {
-        const response = await fetch(resolvedUrl, {
-          method: 'GET',
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-          signal: AbortSignal.timeout(5000)
-        });
+        // Con la defensa SSRF: un enlace a una red privada no se pide (y para
+        // quien visita la web tampoco funciona: cuenta como roto).
+        const response = await safeGet(resolvedUrl, { maxBytes: 64_000, timeoutMs: 5000 });
         return {
           url: resolvedUrl,
           text,
           status: response.status,
-          ok: response.ok || (response.status >= 200 && response.status < 400) || response.status === 999,
+          ok: (response.status >= 200 && response.status < 400) || response.status === 999,
           type: linkType
         };
       } catch (e: unknown) {
         return {
           url: resolvedUrl,
           text,
-          status: e instanceof Error ? e.message : 'Error de red',
+          status: e instanceof UnsafeUrlError ? 'Red privada' : e instanceof Error ? e.message : 'Error de red',
           ok: false,
           type: linkType
         };

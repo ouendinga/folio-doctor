@@ -59,6 +59,13 @@ selecciona y los cruza sin cambiar las cifras; la tensión, la mediana por
 franjas y el percentil son cálculos propios. Por esa licencia, FolioDoctor no
 puede tener uso comercial mientras use esos datos.
 
+Como segunda opinión se usa la **Stack Overflow Developer Survey 2025**
+(https://survey.stackoverflow.co/2025/), solo las respuestas desde España, bajo
+la **Open Database License (ODbL) 1.0**
+(https://opendatacommons.org/licenses/odbl/1-0/). Los agregados que publica
+FolioDoctor son una base de datos derivada y se ofrecen bajo la misma licencia
+(ver en el repositorio «src/data/market/LICENCIAS.md»).
+
 Los iconos son de Lucide (licencia ISC).
 
 Las marcas, nombres y logotipos de terceros que aparezcan pertenecen a sus
@@ -113,8 +120,9 @@ se compara allí mismo con los datos de mercado; no se envía al servidor ni se
 guarda en ningún sitio, tampoco en tu navegador.
 
 Los datos de mercado (salarios y ofertas tech en España) son del Tech Career
-Report 2026 de Manfred, con licencia CC BY-NC 4.0. Son cifras agregadas: no
-contienen datos de nadie y no se le envía nada tuyo a Manfred.
+Report 2026 de Manfred (CC BY-NC 4.0) y de la encuesta de Stack Overflow 2025
+(ODbL 1.0). Son cifras agregadas que viajan con la propia web: no contienen
+datos de nadie y no se le envía nada tuyo a ninguna de las dos.
 
 El informe —puntuaciones, enlaces, botones, errores de consola y las dos
 capturas— se guarda en el servidor con un identificador aleatorio. **La parte de

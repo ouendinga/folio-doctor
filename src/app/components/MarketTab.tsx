@@ -300,6 +300,11 @@ export function MarketReadingView({ reading, form }: { reading: MarketReading; f
                   <VerdictTag verdict={t.verdict} ratio={t.tension} />
                 </div>
                 <PairBars talent={t.talentPct} offers={t.offersPct} />
+                {t.soPct != null && (
+                  <p className="small">
+                    En Stack Overflow, la usa el <b className="num">{fmtPct(t.soPct)}</b> de quien responde desde España.
+                  </p>
+                )}
                 {t.trendPts != null && (
                   <p className="small">
                     {t.trendPts >= 0 ? 'Gana' : 'Pierde'} <b className="num">{Math.abs(t.trendPts).toLocaleString('es-ES')}</b> puntos en las
