@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { AuditReport, ProfileReport } from '@/lib/types';
-import { markdownToHtml, getScoreColorClass, getHealthStatusClass } from '@/lib/utils';
+import { getScoreColorClass, getHealthStatusClass } from '@/lib/utils';
+import { Recipe } from './components/Recipe';
 import { bucketForYears, readMarket, type ExpBucket, readOfficial, roles as marketRoles, techCatalog, type MarketData, type OfficialData, type SoData } from '@/lib/market';
 import marketJson from '@/data/market/manfred-tcr-2026.json';
 import soJson from '@/data/market/stackoverflow-2025-es.json';
@@ -118,7 +120,7 @@ function WebTab({ report }: { report: AuditReport }) {
           <h2>
             <Icon name="stethoscope" /> Receta (IA)
           </h2>
-          {report.advice ? <div dangerouslySetInnerHTML={{ __html: markdownToHtml(report.advice) }} /> : <p>Sin receta.</p>}
+          {report.advice ? <Recipe markdown={report.advice} /> : <p>Sin receta.</p>}
         </div>
 
         <div className="details-column">
@@ -461,20 +463,25 @@ const PROGRESS = [
 // relevo en que el contenedor viejo ya no atiende y el proxy aún no lo sabe.
 const RETRYABLE = new Set([502, 503, 504]);
 
+// Hasta 5 intentos con espera creciente. Un reintento no repite el análisis: el
+// servidor lo engancha al que ya está en marcha (src/lib/shared.ts). Chrome corta
+// las peticiones largas con ERR_NETWORK_CHANGED si cambia la red del equipo.
+const MAX_ATTEMPTS = 5;
 async function postJson<T>(path: string, body: unknown): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
+  for (let attempt = 1; ; attempt++) {
+    const wait = () => new Promise((r) => setTimeout(r, 1500 * attempt));
     let res: Response;
     try {
       res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     } catch (e) {
-      if (attempt === 0) {
-        await new Promise((r) => setTimeout(r, 2000));
+      if (attempt < MAX_ATTEMPTS) {
+        await wait();
         continue;
       }
       throw e;
     }
-    if (RETRYABLE.has(res.status) && attempt === 0) {
-      await new Promise((r) => setTimeout(r, 2000));
+    if (RETRYABLE.has(res.status) && attempt < MAX_ATTEMPTS) {
+      await wait();
       continue;
     }
     const data = await res.json().catch(() => ({}));
@@ -542,9 +549,18 @@ export default function Home() {
     <>
       <header>
         <div className="header-container">
-          <div className="logo">
+          <Link
+            href="/"
+            className="logo"
+            aria-label="FolioDoctor, ir al inicio"
+            onClick={(e) => {
+              e.preventDefault();
+              reset();
+              window.scrollTo({ top: 0 });
+            }}
+          >
             <Icon name="stethoscope" size={26} /> FolioDoctor
-          </div>
+          </Link>
           <div className="nav-links">
             <a href="https://github.com/ouendinga/folio-doctor" target="_blank" rel="noopener noreferrer">
               <Icon name="github" size={16} /> Código

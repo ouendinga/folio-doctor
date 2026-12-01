@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { track } from '@/lib/lifecycle';
+import { shareRun } from '@/lib/shared';
 import { assertPublicHost, normalizeTargetUrl, UnsafeUrlError } from '@/lib/safeUrl';
 import { readPage } from '@/lib/pageReader';
 import { runProfileAudit } from '@/lib/profileAudit';
@@ -27,27 +28,23 @@ async function handle(req: NextRequest) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    const page = await readPage(targetUrl);
-    // El modelo recibe también título y descripción: en una web que se pinta con
-    // JavaScript a veces es lo único que hay. Van al final para no confundir la
-    // comprobación de "lo primero que se lee".
-    const extra = [page.title && `Título: ${page.title}`, page.description && `Descripción: ${page.description}`].filter(Boolean).join('\n');
-    const pageText = extra ? `${page.text}\n${extra}` : page.text;
-
-    const profile = await runProfileAudit({
-      targetUrl,
-      pageText,
-      links: page.links,
-      scraperRan: page.ok,
-      githubInput: typeof github === 'string' ? github : null,
-    });
-
-    return NextResponse.json({
-      ...profile,
-      page: { via: page.via, ok: page.ok, chars: page.text.length, reason: page.reason },
-    });
+    const githubInput = typeof github === 'string' ? github.trim() || null : null;
+    // Mismo reparto que la web: un reintento se engancha al análisis en curso.
+    const result = await shareRun(`profile:${targetUrl}|${githubInput ?? ''}`, () => profileFor(targetUrl, githubInput));
+    return NextResponse.json(result);
   } catch (error: unknown) {
     console.error('[FolioDoctor] Error en el análisis de perfil:', error);
     return NextResponse.json({ error: 'No se pudo analizar el perfil' }, { status: 500 });
   }
+}
+
+async function profileFor(targetUrl: string, githubInput: string | null) {
+  const page = await readPage(targetUrl);
+  // El modelo recibe también título y descripción: en una web que se pinta con
+  // JavaScript a veces es lo único que hay. Van al final para no confundir la
+  // comprobación de "lo primero que se lee".
+  const extra = [page.title && `Título: ${page.title}`, page.description && `Descripción: ${page.description}`].filter(Boolean).join('\n');
+  const pageText = extra ? `${page.text}\n${extra}` : page.text;
+  const profile = await runProfileAudit({ targetUrl, pageText, links: page.links, scraperRan: page.ok, githubInput });
+  return { ...profile, page: { via: page.via, ok: page.ok, chars: page.text.length, reason: page.reason } };
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { track } from '@/lib/lifecycle';
+import { shareRun } from '@/lib/shared';
 import crypto from 'crypto';
 import { runScraper } from '@/lib/scraper';
 import { fetchLighthouseScores } from '@/lib/lighthouse';
@@ -32,65 +33,71 @@ async function handle(req: NextRequest) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    console.log(`[FolioDoctor] Iniciando auditoría clínica para: ${targetUrl}`);
-
-    // Solo la web, como siempre. El perfil va por su lado (/api/profile), en
-    // paralelo desde el navegador, para no esperar el uno al otro.
-    const [scraperResult, lighthouseResult] = await Promise.all([
-      runScraper(targetUrl),
-      fetchLighthouseScores(targetUrl),
-    ]);
-
-    // Request AI Advice
-    const advice = await generateAdvisorAdvice(
-      targetUrl,
-      lighthouseResult,
-      scraperResult.links,
-      scraperResult.buttons,
-      scraperResult.consoleErrors,
-      scraperResult.pageText
-    );
-
-    const brokenLinksCount = scraperResult.links.filter(l => !l.ok).length;
-    const brokenButtonsCount = scraperResult.buttons.filter(b => !b.isClickableAreaOk).length;
-
-    const overallScore = computeWebScore({
-      lighthouse: lighthouseResult,
-      scraperRan: scraperResult.ran,
-      brokenLinks: brokenLinksCount,
-      smallButtons: brokenButtonsCount,
-      consoleErrors: scraperResult.consoleErrors.length,
-    });
-
-    // Create consolidated report
-    const id = crypto.randomUUID();
-    const report: AuditReport = {
-      id,
-      url: targetUrl,
-      timestamp: new Date().toISOString(),
-      lighthouse: lighthouseResult,
-      links: {
-        total: scraperResult.links.length,
-        broken: brokenLinksCount,
-        items: scraperResult.links,
-      },
-      buttons: {
-        total: scraperResult.buttons.length,
-        broken: brokenButtonsCount,
-        items: scraperResult.buttons,
-      },
-      consoleErrors: scraperResult.consoleErrors,
-      screenshots: scraperResult.screenshots,
-      advice,
-      overallScore,
-      scraperRan: scraperResult.ran,
-    };
-
-    console.log(`[FolioDoctor] Auditoría completada con éxito. ID: ${id}, Puntuación: ${overallScore}`);
-
+    // Si el navegador reintenta (la red del equipo cambió a mitad), se engancha
+    // al mismo análisis en vez de empezar otro: ver src/lib/shared.ts.
+    const report = await shareRun(`audit:${targetUrl}`, () => auditWeb(targetUrl));
     return NextResponse.json(report);
   } catch (error: unknown) {
     console.error('[FolioDoctor] Error crítico en la auditoría:', error);
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Error interno del servidor en la auditoría' }, { status: 500 });
   }
+}
+
+async function auditWeb(targetUrl: string): Promise<AuditReport> {
+  console.log(`[FolioDoctor] Iniciando auditoría clínica para: ${targetUrl}`);
+
+  // Solo la web, como siempre. El perfil va por su lado (/api/profile), en
+  // paralelo desde el navegador, para no esperar el uno al otro.
+  const [scraperResult, lighthouseResult] = await Promise.all([
+    runScraper(targetUrl),
+    fetchLighthouseScores(targetUrl),
+  ]);
+
+  // Request AI Advice
+  const advice = await generateAdvisorAdvice(
+    targetUrl,
+    lighthouseResult,
+    scraperResult.links,
+    scraperResult.buttons,
+    scraperResult.consoleErrors,
+    scraperResult.pageText
+  );
+
+  const brokenLinksCount = scraperResult.links.filter(l => !l.ok).length;
+  const brokenButtonsCount = scraperResult.buttons.filter(b => !b.isClickableAreaOk).length;
+
+  const overallScore = computeWebScore({
+    lighthouse: lighthouseResult,
+    scraperRan: scraperResult.ran,
+    brokenLinks: brokenLinksCount,
+    smallButtons: brokenButtonsCount,
+    consoleErrors: scraperResult.consoleErrors.length,
+  });
+
+  // Create consolidated report
+  const id = crypto.randomUUID();
+  const report: AuditReport = {
+    id,
+    url: targetUrl,
+    timestamp: new Date().toISOString(),
+    lighthouse: lighthouseResult,
+    links: {
+      total: scraperResult.links.length,
+      broken: brokenLinksCount,
+      items: scraperResult.links,
+    },
+    buttons: {
+      total: scraperResult.buttons.length,
+      broken: brokenButtonsCount,
+      items: scraperResult.buttons,
+    },
+    consoleErrors: scraperResult.consoleErrors,
+    screenshots: scraperResult.screenshots,
+    advice,
+    overallScore,
+    scraperRan: scraperResult.ran,
+  };
+
+  console.log(`[FolioDoctor] Auditoría completada con éxito. ID: ${id}, Puntuación: ${overallScore}`);
+  return report;
 }
