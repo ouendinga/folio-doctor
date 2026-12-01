@@ -7,6 +7,8 @@ Convenciones y trampas de este repositorio. Lo que no esté aquí, mirar el cód
 ```
 src/lib/scraper.ts          Playwright: abre la página, mide botones, recorre enlaces, captura
 src/lib/lighthouse.ts       PageSpeed API (no Lighthouse local)
+src/lib/llm.ts              Modelo de OpenRouter (uno solo; OPENROUTER_MODEL lo cambia)
+scripts/comprobar-modelo.mjs ¿Sigue existiendo el modelo? CI y cada lunes (workflow «Modelo de IA»)
 src/lib/advisor.ts          Construye el prompt y pide el diagnóstico a OpenRouter
 src/lib/score.ts            Nota de la web (pura)
 src/lib/github.ts           API pública de GitHub + resumen (puro salvo fetchGithub)
@@ -63,6 +65,15 @@ arrancada. La CI hace todo eso en cada subida.
   El script no ejecuta nada (solo lee literales) y falla si cambia la forma.
   Después, `npm test`: hay tests que cuadran cifras con el texto del informe.
 - **El salario no sale del navegador.** El e2e lo comprueba.
+- **Ninguna pestaña espera a que la persona elija nada.** Mercado, Salario y
+  Ficha enseñan lo que no depende de rol ni experiencia (panorama de roles,
+  tecnologías, ciudades, la escalera de tu rol por los cuatro tramos) y piden
+  lo que falta dentro, en un toque. `readMarket` acepta `role`/`exp` nulos.
+- **Los modelos se retiran sin avisar.** El 01-12-2026 `gemini-2.5-flash` daba
+  404 y todo salía «por reglas» sin un solo error visible. El nombre vive en
+  `src/lib/llm.ts`; `scripts/comprobar-modelo.mjs` lo vigila. Los años tienen
+  además su vía por reglas (`yearsFromRules`): frase explícita fuera de citas
+  o fechas de la sección de experiencia que llegan a hoy.
 - **Toda petición a una dirección que escribe el usuario pasa por
   `safeUrl.ts`** (`safeGet`, `assertPublicHost`). Nada de `fetch` directo a una
   URL ajena, ni excepciones "para desarrollo": se prueba contra webs públicas.
