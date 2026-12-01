@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { track } from '@/lib/lifecycle';
 import crypto from 'crypto';
 import { runScraper } from '@/lib/scraper';
 import { fetchLighthouseScores } from '@/lib/lighthouse';
@@ -7,7 +8,12 @@ import { computeWebScore } from '@/lib/score';
 import { AuditReport } from '@/lib/types';
 import { assertPublicHost, normalizeTargetUrl, UnsafeUrlError } from '@/lib/safeUrl';
 
-export async function POST(req: NextRequest) {
+// Envuelta en track(): el apagado ordenado del relevo espera a que termine.
+export function POST(req: NextRequest) {
+  return track(() => handle(req));
+}
+
+async function handle(req: NextRequest) {
   try {
     const { url } = await req.json();
 

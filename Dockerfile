@@ -15,8 +15,10 @@ RUN npm run build
 
 FROM node:22.23.4-bookworm-slim AS run
 WORKDIR /app
+# NEXT_MANUAL_SIG_HANDLE: el apagado lo lleva src/lib/lifecycle.ts (relevo sin
+# cortar análisis a medias).
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 \
-    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright NEXT_MANUAL_SIG_HANDLE=true
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
@@ -33,6 +35,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* /tmp/*
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+HEALTHCHECK --interval=2s --timeout=3s --start-period=10s --retries=3 \
   CMD curl -fsS http://127.0.0.1:3000/api/health >/dev/null || exit 1
 CMD ["node", "server.js"]

@@ -21,6 +21,17 @@ se muda al VPS con Chromium dentro.
   cuenta qué anota el registro técnico (la dirección analizada, no la IP; se
   rota a 30 MB y se borra al actualizar).
 
+**El relevo cortaba análisis (medido en producción).** Redesplegando con dos
+hilos de análisis en marcha y la salud consultada cada 0,3 s: la salud, 225 de
+225 bien, pero un análisis dio 502 y otro 504 a los 30 s. Next, al recibir
+SIGTERM, deja de aceptar conexiones mientras Traefik aún reparte entre el
+contenedor viejo y el nuevo. Arreglo: apagado propio (`src/lib/lifecycle.ts`,
+`NEXT_MANUAL_SIG_HANDLE`), salud cada 2 s con 3 reintentos en Coolify y un
+reintento en el cliente. Probado en local: tras `docker stop`, salud 503,
+peticiones nuevas 200, el análisis en curso termina y el contenedor sale a los
+10,8 s. También: HSTS con preload (Vercel lo ponía solo) y fuera
+`X-Powered-By`.
+
 **Por qué.** En Vercel el navegador no arrancaba: enlaces, botones, consola y
 capturas salían «sin comprobar». Y la norma de la casa es el VPS propio.
 

@@ -462,11 +462,31 @@ const PROGRESS = [
   'Escribiendo la receta…',
 ];
 
+// Un reintento si la petición se pierde por el camino (red, o 502/503/504 del
+// proxy): el análisis solo lee, repetirlo no hace daño. Cubre el instante del
+// relevo en que el contenedor viejo ya no atiende y el proxy aún no lo sabe.
+const RETRYABLE = new Set([502, 503, 504]);
+
 async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
-  return data as T;
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } catch (e) {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
+      throw e;
+    }
+    if (RETRYABLE.has(res.status) && attempt === 0) {
+      await new Promise((r) => setTimeout(r, 2000));
+      continue;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+    return data as T;
+  }
 }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Error de red o tiempo agotado.');

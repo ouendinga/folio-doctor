@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { track } from '@/lib/lifecycle';
 import { assertPublicHost, normalizeTargetUrl, UnsafeUrlError } from '@/lib/safeUrl';
 import { readPage } from '@/lib/pageReader';
 import { runProfileAudit } from '@/lib/profileAudit';
@@ -6,7 +7,12 @@ import { runProfileAudit } from '@/lib/profileAudit';
 // Flujo del perfil: corre en paralelo con /api/audit, sin esperar al navegador
 // ni a PageSpeed. Lee la página como HTML, mira GitHub y valida lo que propone
 // el modelo. Nada se guarda en el servidor.
-export async function POST(req: NextRequest) {
+// Envuelta en track(): el apagado ordenado del relevo espera a que termine.
+export function POST(req: NextRequest) {
+  return track(() => handle(req));
+}
+
+async function handle(req: NextRequest) {
   try {
     const { url, github } = await req.json();
     if (!url) return NextResponse.json({ error: 'Falta el parámetro url' }, { status: 400 });

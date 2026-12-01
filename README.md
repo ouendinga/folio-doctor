@@ -181,7 +181,10 @@ el Chromium sin interfaz de la misma versión de Playwright), lo sube al
 registro local del VPS y lo despliega en la aplicación `foliodoctor` del
 proyecto `folio-doctor` de Coolify. Coolify hace el relevo en caliente: el
 contenedor nuevo arranca, pasa la salud (`/api/health`) y solo entonces quita
-el viejo. Variables: las de `.env.local` (`OPENROUTER_API_KEY` y, si están,
+el viejo. El viejo no se va de golpe (`src/lib/lifecycle.ts`): pone su salud en
+503 para que Traefik deje de mandarle, sigue atendiendo, termina los análisis
+en curso y sale (como mucho a los 27 s; Coolify lo mataría a los 30). Si aun así
+una petición se pierde en el cambio, el navegador la repite una vez. Variables: las de `.env.local` (`OPENROUTER_API_KEY` y, si están,
 `PAGESPEED_API_KEY` y `GITHUB_TOKEN`), sin pasar por pantalla.
 
 - **Memoria:** 1 GB como mucho para el contenedor. Como mucho, dos navegadores

@@ -129,6 +129,10 @@ print(next((a['uuid'] for a in json.load(sys.stdin) if a.get('name')=='foliodoct
 # certificado con el DNS aún en Vercel y fallaría.
 if [[ -n "$TRASLADO" ]]; then DOMINIOS="http://$SSLIP"; else DOMINIOS="https://$DOMINIO"; fi
 
+# Salud cada 2 s y enfermo a los 3 fallos: en el relevo, el contenedor viejo pone su salud en 503 y Traefik
+# deja de mandarle en ~6 s, mientras termina lo que tiene entre manos (src/lib/lifecycle.ts).
+SALUD='"health_check_interval":2,"health_check_timeout":3,"health_check_retries":3,"health_check_start_period":10'
+
 if [[ -z "$APP" ]]; then
   echo "Creando la aplicación foliodoctor en Coolify…"
   APP=$(api -X POST "$API/applications/dockerimage" -d "{
@@ -138,13 +142,13 @@ if [[ -z "$APP" ]]; then
     \"description\":\"FolioDoctor con Chromium dentro (ver README, Despliegue)\",
     \"domains\":\"$DOMINIOS\",\"is_force_https_enabled\":true,
     \"health_check_enabled\":true,\"health_check_path\":\"/api/health\",\"health_check_port\":\"3000\",
-    \"health_check_host\":\"127.0.0.1\",
+    \"health_check_host\":\"127.0.0.1\",$SALUD,
     \"limits_memory\":\"1g\",\"redact_all_env_values_in_logs\":true,\"instant_deploy\":false}" | python3 -c "
 import json,sys
 d=json.load(sys.stdin)
 print(d.get('uuid') or sys.exit('Coolify no la creó: '+json.dumps(d)[:300]))")
 else
-  api -X PATCH "$API/applications/$APP" -d "{\"docker_registry_image_tag\":\"$T\",\"domains\":\"$DOMINIOS\"}" >/dev/null
+  api -X PATCH "$API/applications/$APP" -d "{\"docker_registry_image_tag\":\"$T\",\"domains\":\"$DOMINIOS\",$SALUD}" >/dev/null
   echo "La aplicación ya existía: etiqueta cambiada a $T."
 fi
 echo "Aplicación: $APP"
