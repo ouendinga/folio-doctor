@@ -32,6 +32,18 @@ peticiones nuevas 200, el análisis en curso termina y el contenedor sale a los
 10,8 s. También: HSTS con preload (Vercel lo ponía solo) y fuera
 `X-Powered-By`.
 
+**Medido en producción después del arreglo** (misma prueba, versión
+`9784734`): los 14 análisis que estaban en marcha durante el relevo, 14 en 200.
+La salud dio 5 respuestas 503: es el contenedor viejo diciendo que se apaga,
+que es lo que hace que Traefik lo quite. Por eso **el vigía no debe mirar
+`/api/health` desde fuera**, sino `/` (como ya hace).
+
+**Prueba completa desde un navegador real** (alvarosolis.dev, a 390 px): web
+con navegador (22 enlaces, 4 botones, capturas), perfil por HTML con IA, nada
+se sale de la pantalla. En una de las pasadas el portátil dio
+`ERR_NETWORK_CHANGED` a los 2,8 s y el reintento del cliente lo recuperó
+solo; el «Failed to fetch» de la primera pasada encaja con lo mismo.
+
 **Por qué.** En Vercel el navegador no arrancaba: enlaces, botones, consola y
 capturas salían «sin comprobar». Y la norma de la casa es el VPS propio.
 
