@@ -4,9 +4,8 @@
 
 import type { GithubSummary, Inferred, ProfileReport } from './types.ts';
 import { fetchGithub, githubUserFromLinks, normalizeGithubUser } from './github.ts';
-import { ROLES, buildChecks, mergeStack, profileScore, roleFromRules, validateLlmProfile, type LinkLike, type LlmProfileRaw } from './profile.ts';
-
-const MODEL = 'google/gemini-2.5-flash';
+import { ROLES, buildChecks, mergeStack, profileScore, roleFromRules, validateLlmProfile, yearsFromRules, type LinkLike, type LlmProfileRaw } from './profile.ts';
+import { llmModel } from './llm.ts';
 
 async function askModel(pageText: string): Promise<LlmProfileRaw | null> {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -48,7 +47,7 @@ ${pageText.slice(0, 6000)}
         'X-Title': 'FolioDoctor',
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: llmModel(),
         messages: [{ role: 'user', content: prompt }],
         temperature: 0,
         response_format: { type: 'json_object' },
@@ -97,7 +96,8 @@ export async function runProfileAudit(input: ProfileAuditInput): Promise<Profile
   const inferred: ProfileReport['inferred'] = {
     name: v?.name.value ? v.name : github.profile?.name ? { value: github.profile.name, evidence: null, source: 'github' } : { value: null, evidence: null, source: null },
     role,
-    years: v?.years ?? { value: null, evidence: null, source: null },
+    // Sin el modelo (o sin cita), los años salen por reglas: frase explícita o fechas que llegan a hoy.
+    years: v?.years.value != null ? v.years : yearsFromRules(pageText, year),
     city,
     english: v?.english ?? { value: null, evidence: null, source: null },
     modality: v?.modality ?? { value: null, evidence: null, source: null },

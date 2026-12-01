@@ -1,3 +1,4 @@
+import { llmModel } from './llm.ts';
 import { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult, LighthouseResult } from './types';
 
 export async function generateAdvisorAdvice(
@@ -64,7 +65,7 @@ Sé constructivo, técnico y mantén la analogía médica de forma elegante. Esc
         'X-Title': 'FolioDoctor'
       },
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
+        model: llmModel(),
         messages: [
           {
             role: 'system',

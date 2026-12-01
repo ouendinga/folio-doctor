@@ -97,6 +97,44 @@ export function roleFromRules(pageText: string): Inferred<string> {
   return { value: best.role, evidence: snippetAround(head, best.index, best.len), source: 'reglas' };
 }
 
+// Años de experiencia por reglas, cuando el modelo no responde o no los cita.
+// Solo dos cosas: una frase explícita («más de 15 años de experiencia», «10+
+// years of experience») o las fechas de la sección de experiencia cuando alguna
+// llega a hoy («2018 — Present»). La cuenta la hace el código, nunca el modelo.
+const YEARS_STATED =
+  /(?:más de|mas de|over|more than)?\s*(\d{1,2})\s*\+?\s*(?:años|years)\s+(?:de\s+experiencia|of\s+(?:professional\s+|industry\s+)?experience|(?:trabajando|programando|desarrollando)|(?:in|en)\s+(?:the\s+)?(?:industry|sector|tech))/i;
+const EXPERIENCE_HEAD = /\b(experiencia(?! en)|experience|trayectoria|work history)\b/i;
+const EDUCATION_HEAD = /\b(educaci[oó]n|education|formaci[oó]n acad[eé]mica|estudios)\b/i;
+const NOW = '(?:present|presente|actualidad|actual|hoy|now|today|current)';
+const RANGE = new RegExp(`\\b((?:19|20)\\d{2})\\s*(?:[-–—]|to|a|hasta)\\s*((?:19|20)\\d{2}|${NOW})\\b`, 'gi');
+
+// ¿La frase está dentro de una cita abierta en su línea? Es un testimonio de
+// otra persona («Con más de 25 años de experiencia…», en midu.dev), no la suya.
+function insideQuote(text: string, index: number): boolean {
+  const before = text.slice(text.lastIndexOf('\n', index) + 1, index);
+  const open = (before.match(/[“«]/g) ?? []).length - (before.match(/[”»]/g) ?? []).length;
+  const straight = (before.match(/"/g) ?? []).length;
+  return open > 0 || straight % 2 === 1;
+}
+
+export function yearsFromRules(pageText: string, currentYear: number): Inferred<number> {
+  for (const stated of pageText.matchAll(new RegExp(YEARS_STATED.source, 'gi'))) {
+    const n = Number(stated[1]);
+    const at = stated.index ?? 0;
+    if (n >= 1 && n <= 50 && !insideQuote(pageText, at)) return { value: n, evidence: snippetAround(pageText, at, stated[0].length), source: 'reglas' };
+  }
+  const head = EXPERIENCE_HEAD.exec(pageText);
+  if (!head) return none();
+  let section = pageText.slice(head.index);
+  const edu = EDUCATION_HEAD.exec(section.slice(head[0].length));
+  if (edu) section = section.slice(0, head[0].length + edu.index);
+  const ranges = [...section.matchAll(RANGE)].map((m) => ({ start: Number(m[1]), toNow: !/^\d/.test(m[2]), index: m.index ?? 0, len: m[0].length }));
+  const valid = ranges.filter((r) => r.start >= currentYear - 50 && r.start <= currentYear);
+  if (!valid.some((r) => r.toNow)) return none(); // sin un puesto que llegue a hoy no se sabe hasta cuándo
+  const first = valid.reduce((a, b) => (b.start < a.start ? b : a));
+  return { value: currentYear - first.start, evidence: snippetAround(section, first.index, first.len), source: 'reglas' };
+}
+
 export function statesRoleEarly(pageText: string, chars = 300): boolean {
   const head = pageText.slice(0, chars);
   return GENERIC_ROLE.test(head) || ROLE_RULES.some(([, re]) => re.test(head));
@@ -139,14 +177,16 @@ export function validateLlmProfile(raw: LlmProfileRaw, pageText: string, current
       ? { value: roleValue, evidence: str(raw.roleEvidence), source: 'web' }
       : none();
 
+  // El número tiene que estar suelto en la cita: «0» no vale por estar dentro de «2015».
+  const hasNumber = (text: string, n: number) => new RegExp(`(^|\\D)${n}(\\D|$)`).test(text);
   let years: Inferred<number> = none();
   const expEv = str(raw.experienceEvidence);
   if (expEv && ok(expEv)) {
     const stated = Number(raw.yearsStated);
     const start = Number(raw.careerStartYear);
-    if (Number.isFinite(stated) && stated >= 0 && stated <= 50 && expEv.includes(String(Math.trunc(stated)))) {
+    if (Number.isFinite(stated) && stated >= 0 && stated <= 50 && hasNumber(expEv, Math.trunc(stated))) {
       years = { value: Math.trunc(stated), evidence: expEv, source: 'web' };
-    } else if (Number.isInteger(start) && start >= currentYear - 50 && start <= currentYear && expEv.includes(String(start))) {
+    } else if (Number.isInteger(start) && start >= currentYear - 50 && start <= currentYear && hasNumber(expEv, start)) {
       years = { value: currentYear - start, evidence: expEv, source: 'web' };
     }
   }

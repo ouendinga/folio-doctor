@@ -1,0 +1,20 @@
+# Cada lunes: ¿sigue existiendo el modelo de OpenRouter? Si lo retiran, el
+# workflow falla y GitHub avisa por correo (la web no da error visible: solo
+# deja la receta vacía y el perfil «por reglas»).
+name: Modelo de IA
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  modelo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/comprobar-modelo.mjs

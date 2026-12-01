@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildChecks, profileScore, quoteIsInText, roleFromRules, statesRoleEarly, validateLlmProfile, ownRepoLinks } from '../src/lib/profile.ts';
+import { buildChecks, profileScore, quoteIsInText, roleFromRules, statesRoleEarly, validateLlmProfile, ownRepoLinks, yearsFromRules } from '../src/lib/profile.ts';
 import { githubUserFromLinks, normalizeGithubUser, summarizeGithub, type ApiRepo, type ApiUser } from '../src/lib/github.ts';
 import { detectStackInText, stackFromGithubLanguages } from '../src/lib/stack.ts';
 import type { GithubSummary, ProfileReport } from '../src/lib/types.ts';
@@ -163,4 +163,39 @@ test('perfil de GitHub con huecos: cada hueco sale con su arreglo', () => {
   assert.equal(by('contact').status, 'fail');
   const score = profileScore(checks)!;
   assert.ok(score > 0 && score < 100);
+});
+
+// Años por reglas (sin modelo): cada forma, su prueba; y lo que NO debe contar.
+test('años por reglas: frase explícita en castellano y en inglés', () => {
+  const es = yearsFromRules('Ingeniero de software con más de 15 años de experiencia. Con sede en Barcelona.', 2026);
+  assert.equal(es.value, 15);
+  assert.equal(es.source, 'reglas');
+  assert.ok(es.evidence?.includes('15 años de experiencia'));
+  assert.equal(yearsFromRules('Senior engineer with 10+ years of experience building APIs', 2026).value, 10);
+  assert.equal(yearsFromRules('8 years in the industry', 2026).value, 8);
+});
+
+test('años por reglas: fechas de la sección de experiencia que llegan a hoy', () => {
+  const page = `Brittany\nExperience\n2024 — Present Klaviyo\n2018 — 2024 Upstatement\n2016 — 2017 Apple\nEducation\n2012 — 2016 Northeastern`;
+  const r = yearsFromRules(page, 2026);
+  assert.equal(r.value, 10); // desde 2016, la educación no cuenta
+  assert.ok(r.evidence?.includes('2016'));
+  assert.equal(yearsFromRules('Experiencia\nAcme, 2019 - actualidad', 2026).value, 7);
+});
+
+test('años por reglas: sin puesto que llegue a hoy, ni copyright, no hay años', () => {
+  assert.equal(yearsFromRules('Experiencia\n2015 — 2018 Acme\n2018 — 2020 Beta', 2026).value, null);
+  assert.equal(yearsFromRules('Proyectos\n© 2019-2026 Ana', 2026).value, null);
+  assert.equal(yearsFromRules('Tengo experiencia en React y 3 años programando', 2026).value, 3);
+  assert.equal(yearsFromRules('Experiencia en React', 2026).value, null);
+});
+
+test('años: la cita de un testimonio no son tus años, y el «0» de «2015» no es un número', () => {
+  const page = 'Midu\nTestimonios\n“Con más de 25 años de experiencia como programador backend, me encantó el curso” — Ana\nYo llevo 12 años programando';
+  assert.equal(yearsFromRules(page, 2026).value, 12);
+  assert.equal(yearsFromRules('“Más de 25 años de experiencia” — un alumno', 2026).value, null);
+  const v = validateLlmProfile({ yearsStated: 0, careerStartYear: 2015, experienceEvidence: 'July — Dec 2015' }, 'Experience\nJuly — Dec 2015 Apple', 2026);
+  assert.equal(v.years.value, 11); // por el año de inicio, no por un «0» que no está
+  const v2 = validateLlmProfile({ yearsStated: 0, experienceEvidence: 'Feb. 2024 – hoy' }, 'Feb. 2024 – hoy', 2026);
+  assert.equal(v2.years.value, null);
 });

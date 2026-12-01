@@ -23,6 +23,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: El modelo de IA sigue existiendo en OpenRouter
+        run: node scripts/comprobar-modelo.mjs
       - run: npm run build
       - name: Chromium para el e2e
         run: npx playwright install --with-deps chromium
