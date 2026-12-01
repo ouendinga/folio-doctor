@@ -64,3 +64,11 @@ test('receta: texto sin títulos y título en negrita', () => {
     { kind: 'code', text: 'y' },
   ]); // el HTML queda como texto: React lo escapa
 });
+
+test('receta: títulos que el modelo escribe solo con un emoji delante, sin ###', () => {
+  const md = '🩺 Diagnóstico General (Salud del Paciente)\n\nEl examen clínico del portfolio revela una salud técnica envidiable.\n\n\n💊 Tratamiento Inmediato (Enlaces y Botones)\n\nNo hay botones rotos.\n\n📋 Receta Médica\n\n1. **Simplificar** la portada.';
+  const s = parseRecipe(md);
+  assert.deepEqual(s.map((x) => inlineText(x.title!)), ['🩺 Diagnóstico General (Salud del Paciente)', '💊 Tratamiento Inmediato (Enlaces y Botones)', '📋 Receta Médica']);
+  // Una frase que empieza por emoji pero acaba en punto sigue siendo texto.
+  assert.equal(parseRecipe('🚀 Todo listo para publicar.')[0].title, null);
+});

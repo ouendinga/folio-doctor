@@ -49,6 +49,7 @@ Reglas de redacción:
 - Escribe siempre en impersonal o en tercera persona: habla de «el portfolio», «la página» o «la persona». Nunca tutees ni uses «tú», «tu», «te», «debes», «puedes» ni verbos en segunda persona.
 - No des por hecho quién lee el informe: puede ser la propia persona, un reclutador o un curioso. Las recomendaciones van en infinitivo o en forma impersonal («Añadir un enlace de correo visible», «Conviene reducir el texto»).
 - No uses separadores horizontales (tres guiones seguidos) ni bloques de código; solo títulos, párrafos y listas.
+- Cada sección empieza con una línea propia «### » seguida de su emoji y su título (por ejemplo «### 🩺 Diagnóstico General»).
 
 Genera un reporte con las siguientes secciones obligatorias:
 1. **🩺 Diagnóstico General (Salud del Paciente)**: Evalúa la claridad del mensaje principal (¿se entiende de inmediato a qué se dedica la persona en los primeros segundos?), la densidad de texto (¿es legible o abruma?), y la cohesión visual/técnica general.

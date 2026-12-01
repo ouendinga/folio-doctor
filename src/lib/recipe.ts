@@ -14,6 +14,9 @@ export interface RecipeSection {
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/; // ---, ***, ___
 const HEADING = /^\s*#{1,6}\s+(.+?)\s*#*\s*$/;
 const BOLD_LINE = /^\s*\*\*(.+?)\*\*:?\s*$/; // «**1. Diagnóstico**» como título
+// Línea corta que empieza por emoji y no acaba en punto: «🩺 Diagnóstico General (Salud del Paciente)».
+// Así escribe los títulos gemini-3.5-flash-lite cuando no pone «###» (01-12-2026).
+const EMOJI_LINE = /^\s*(\p{Extended_Pictographic}\uFE0F?\s*[^.!?]{2,90})$/u;
 const BULLET = /^\s*[-*•]\s+(.+)$/;
 const NUMBERED = /^\s*\d+[.)]\s+(.+)$/;
 
@@ -63,7 +66,7 @@ export function parseRecipe(md: string): RecipeSection[] {
       flushList();
       continue;
     }
-    const h = HEADING.exec(line) ?? BOLD_LINE.exec(line);
+    const h = HEADING.exec(line) ?? BOLD_LINE.exec(line) ?? EMOJI_LINE.exec(line);
     if (h) {
       startSection(h[1]);
       continue;
