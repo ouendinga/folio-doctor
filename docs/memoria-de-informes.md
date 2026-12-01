@@ -3,7 +3,12 @@
 Análisis del 01-12-2026, a petición de Álvaro: «no quiero evaluar una página si ya
 está evaluada, por mí o por otra persona», «puede que la haya mejorado en el mismo
 día», «así podemos ver si ha mejorado o no», «sin reventar la capacidad».
-Estado: **propuesta**. No hay nada hecho.
+Estado: **implementado el 01-12-2026** (sin desplegar). Decidido por Álvaro: informe completo 7 días,
+historial de solo números 1 año, se reaprovecha también si lo pide otra persona, «Volver a analizar» una vez
+por hora y web, perfil 24 h. Dónde está cada cosa: `AGENTS.md`, «Memoria de informes». Cambios sobre lo
+propuesto: la huella NO usa ETag ni Last-Modified (GitHub Pages los varía por nodo y daba falsos cambios),
+ignora cuentas atrás y relojes, y en webs que se pintan con JavaScript usa el HTML sin pintar; el perfil
+completo se guarda 24 h (no 7 días), porque es lo que se reaprovecha.
 
 ## 1. Qué cuesta un análisis
 
@@ -106,7 +111,7 @@ Propuesta, de menos a más dato:
 3. Reaprovechar el último informe si la huella no cambió, y «Volver a analizar» con límite.
 4. Historial, evolución en el informe y contador en la portada.
 
-## 8. Lo que tiene que decidir Álvaro
+## 8. Lo que tenía que decidir Álvaro (decidido el 01-12-2026: sí a las tres)
 
 - Si vale la retención propuesta: **informe completo 7 días** e **historial de solo
   números 1 año**.

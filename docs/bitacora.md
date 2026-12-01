@@ -1,5 +1,38 @@
 # Bitácora
 
+## 2026-12-01 · Memoria de informes, filtro «¿es un portfolio?» y contador (sin desplegar)
+
+Hecho según `docs/memoria-de-informes.md` (decidido por Álvaro: informe 7 días, historial de
+números 1 año, también si lo pide otra persona, «Volver a analizar» 1 vez por hora y web, perfil 24 h).
+
+- **Filtro** (`portfolioCheck.ts`, por reglas, rechaza solo si lo en contra pesa ≥ 4 y supera a lo a favor
+  por 2): `scripts/probar-filtro.mts` con webs reales, **10/10 portfolios pasan y 8/8 no portfolios se
+  rechazan** (Google, Amazon y Wikipedia por la dirección; elpais.com, stripe.com y getmanfred.com por el
+  contenido; GitHub y LinkedIn por plataforma). La primera pasada dio 12/18: Stripe y Manfred pasaban
+  (faltaba mirar la navegación de empresa y el «nosotros»), El País también (faltaban los enlaces con fecha).
+- **Huella** (`fingerprint.ts`): medida leyendo dos veces cada uno de los 10 portfolios. Sin ajustes salían
+  2 de 10 «cambiados» sin haber cambiado: **midu.dev** (cuenta atrás de una oferta, «Termina en 0d 06h 10m»)
+  y **stiven-triana-dev.github.io** (animación que escribe el texto letra a letra, y GitHub Pages da
+  ETag y Last-Modified distintos según el nodo). Arreglo: se ignoran cuentas atrás y relojes, en webs
+  pintadas con JavaScript se usa el HTML sin pintar más los ficheros del build, y **no se usan ETag ni
+  Last-Modified** (se salta lo decidido; con ellos la misma página salía distinta). Resultado: 10/10 estables.
+- **Memoria** (`store.ts`, `memory.ts`, `memoryPolicy.ts`): SQLite con `node:sqlite` en `FOLIO_DATA_DIR`
+  (`./.data` en local, `/data` en Docker), modo WAL, purga al arrancar y cada hora, sin base la app sigue.
+  Un informe a medias (sin navegador, sin PageSpeed, perfil sin modelo o con GitHub limitado) no se recuerda.
+- **Rutas**: `POST /api/check` (lee, filtra, huella, ¿guardado?), `GET /api/stats` (`max-age=60`),
+  `/api/audit` y `/api/profile` aplican el filtro (422) y reaprovechan la lectura de `/api/check` (2 min).
+- **Privacidad**: `/privacidad` ya no dice que el informe no se guarda; dice qué, cuánto, para qué, base
+  legal (6.1.f) y borrado por correo. La prueba lee los plazos del texto y los compara con las constantes.
+- **Despliegue preparado, no ejecutado**: `Dockerfile` (`FOLIO_DATA_DIR=/data`, `chown node`) y
+  `deploy/desplegar` (volumen `foliodoctor-data` en Coolify, y falla si no queda montado).
+- **Medido**: `npm test` 91/91, lint y typecheck limpios, build ok, e2e 8/8 (los 4 de antes + no es un
+  portfolio + informe reaprovechado en 2 anchos + «Volver a analizar»). Punta a punta en local con webs
+  reales: `alvarosolis.dev` la 1.ª vez 26,3 s (navegador, PageSpeed, IA); la 2.ª **0,3 s** con la misma id de
+  informe y **una sola línea «Iniciando auditoría» en el registro** (sin segundo navegador); el contador
+  pasó de 0 a 1; `amazon.es` da 422 en `/api/audit` y `/api/profile` y la portada lo explica sin lanzar nada.
+- **Sin comprobar**: el despliegue y el volumen de Coolify (no se ejecutó), el comportamiento con dos
+  contenedores escribiendo a la vez (solo se probó con dos conexiones al mismo fichero) y la imagen Docker.
+
 ## 2026-12-01 · Producción con la versión nueva, y el navegador en el relevo
 
 Desplegado `5d0b105`. Los mismos 10 portfolios en producción: **Lighthouse en

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { track } from '@/lib/lifecycle';
-import { shareRun } from '@/lib/shared';
+import { getCheck } from '@/lib/pageCheck';
+import { runWeb } from '@/lib/memory';
 import crypto from 'crypto';
 import { runScraper } from '@/lib/scraper';
 import { fetchLighthouseScores } from '@/lib/lighthouse';
@@ -16,7 +17,7 @@ export function POST(req: NextRequest) {
 
 async function handle(req: NextRequest) {
   try {
-    const { url } = await req.json();
+    const { url, force } = await req.json();
 
     if (!url) {
       return NextResponse.json({ error: 'Falta el parámetro url' }, { status: 400 });
@@ -33,9 +34,17 @@ async function handle(req: NextRequest) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
 
+    // El filtro se vuelve a aplicar aquí: el navegador no es de fiar. Reaprovecha
+    // la lectura de /api/check si es de hace menos de 2 minutos.
+    const check = await getCheck(targetUrl);
+    if (!check.verdict.portfolio) {
+      return NextResponse.json({ error: check.verdict.reason, platform: check.verdict.platform }, { status: 422 });
+    }
+
+    // Misma huella y dentro de plazo: se enseña el informe guardado (src/lib/memory.ts).
     // Si el navegador reintenta (la red del equipo cambió a mitad), se engancha
     // al mismo análisis en vez de empezar otro: ver src/lib/shared.ts.
-    const report = await shareRun(`audit:${targetUrl}`, () => auditWeb(targetUrl));
+    const report = await runWeb(targetUrl, check.fingerprint, force === true, () => auditWeb(targetUrl));
     return NextResponse.json(report);
   } catch (error: unknown) {
     console.error('[FolioDoctor] Error crítico en la auditoría:', error);

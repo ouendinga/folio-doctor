@@ -18,7 +18,8 @@ WORKDIR /app
 # NEXT_MANUAL_SIG_HANDLE: el apagado lo lleva src/lib/lifecycle.ts (relevo sin
 # cortar análisis a medias).
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 \
-    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright NEXT_MANUAL_SIG_HANDLE=true
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright NEXT_MANUAL_SIG_HANDLE=true \
+    FOLIO_DATA_DIR=/data
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
@@ -33,6 +34,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates \
  && node node_modules/playwright/cli.js install --with-deps --only-shell chromium \
  && rm -rf /var/lib/apt/lists/* /tmp/*
+# Memoria de informes (SQLite, src/lib/store.ts): el volumen con nombre que monta
+# Coolify en /data hereda el dueño de la carpeta, así que `node` puede escribir.
+RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=2s --timeout=3s --start-period=10s --retries=3 \

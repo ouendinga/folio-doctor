@@ -22,6 +22,16 @@ src/data/market/*.json      Datos de mercado; licencia de cada uno en src/data/m
 src/app/api/audit/route.ts  La web: navegador + PageSpeed + receta
 src/app/api/profile/route.ts El perfil: HTML + GitHub + modelo (en paralelo con el anterior)
 src/app/api/health/route.ts  Salud para Coolify y el vigía (no abre el navegador)
+src/app/api/check/route.ts  Antes de analizar: lee la página una vez, filtro «¿es un portfolio?», huella, ¿hay informe guardado?
+src/app/api/stats/route.ts  Contador de la portada (webs distintas del historial)
+src/lib/portfolioCheck.ts   Filtro «¿es un portfolio?» por reglas (puro): rechaza solo si está claro
+src/lib/pageCheck.ts        Lectura única de la página (2 min en memoria) para filtro, huella y perfil
+src/lib/fingerprint.ts      Huella de la página (puro): texto + enlaces + ficheros del build
+src/lib/memoryPolicy.ts     Plazos (7 d, 365 d, 24 h, 60 min) y regla de reaprovechar (puro)
+src/lib/store.ts            SQLite (node:sqlite) en FOLIO_DATA_DIR: informes 7 d, historial de números 1 año
+src/lib/memory.ts           Reaprovechar o analizar, y guardar; todo protegido: sin base, se analiza igual
+src/lib/evolution.ts        Líneas de fecha y evolución del informe (puro, también en el cliente)
+scripts/probar-filtro.mts   Pasa 18 webs reales por el filtro (`node scripts/probar-filtro.mts`)
 src/lib/browserSlots.ts     Turnos: dos Chromium a la vez como mucho
 Dockerfile, deploy/desplegar Imagen con Chromium y despliegue en el VPS (README, «Despliegue»)
 src/app/components/         Pestañas del informe e iconos
@@ -94,6 +104,23 @@ arrancada. La CI hace todo eso en cada subida.
   despliega con `deploy/desplegar`, nunca a mano en el panel.
 - **Stack Overflow es ODbL:** el JSON derivado se publica bajo ODbL y se cita
   con su n. Con menos de 10 respuestas, la celda es `null`.
+
+## Memoria de informes (01-12-2026)
+
+- **Qué se guarda y cuánto** lo dicen `src/lib/memoryPolicy.ts` y `/privacidad`; `tests/memory.test.ts`
+  compara el texto con las constantes. **Cambiar un plazo es cambiar los dos.** El historial lleva solo
+  números: nada de nombre, ciudad, años ni texto.
+- **Si la base no abre, la app sigue**: `getStore()` da `null` y se analiza sin recordar. Nunca una caída.
+- **Un informe a medias no se recuerda** (sin navegador, sin PageSpeed, perfil sin modelo o con GitHub
+  limitado): repetiría 7 días (24 h el perfil) algo incompleto.
+- **La huella no usa ETag ni Last-Modified**: GitHub Pages da validadores distintos según el nodo y la
+  misma página «cambiaba» en cada lectura. Tampoco cuentas atrás ni relojes (`VOLATILE`), y en una web
+  que se pinta con JavaScript usa el HTML sin pintar (una animación de escritura cambiaba el texto).
+  Antes de tocar la huella: leer dos veces cada web de prueba y comprobar que sale la misma.
+- **`/api/check` y las rutas de análisis comparten la lectura** (`pageCheck.ts`, 2 min en memoria); el
+  filtro se aplica también en el servidor (422), el navegador no es de fiar.
+- Local: `FOLIO_DATA_DIR` (por defecto `./.data`, ignorado por git). En Docker, `/data` con volumen con
+  nombre (`deploy/desplegar` lo crea en Coolify).
 
 ## Resuelto: el aprobado falso del scraper (30-11-2026)
 

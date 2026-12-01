@@ -97,7 +97,7 @@ Contacto: ${CONTACTO}
 
 ## Qué se recoge, y solo esto
 
-**De ti, nada.** Esta web no tiene registro, ni cuenta, ni formulario de
+**De ti como visitante, nada.** Esta web no tiene registro, ni cuenta, ni formulario de
 contacto, ni cookies, ni analítica. No se te pide el nombre ni el correo y no se
 guarda nada en tu navegador.
 
@@ -131,10 +131,30 @@ Report 2026 de Manfred (CC BY-NC 4.0), de la encuesta de Stack Overflow 2025
 (ODbL 1.0), del INE y de Eurostat. Son cifras agregadas que viajan con la propia
 web: no contienen datos de nadie y no se le envía nada tuyo a ninguno de ellos.
 
-**El informe no se guarda.** Ni la parte de la web (puntuaciones, enlaces,
-botones, errores de consola y las dos capturas) ni la de perfil (nombre, rol,
-experiencia, ciudad, GitHub): se generan, viajan a tu navegador y el servidor no
-se queda copia. Si recargas la página, desaparecen.
+**Qué se guarda del análisis.** Para no repetir trabajo y para enseñar cómo
+evoluciona una web, el servidor recuerda tres cosas, y solo estas:
+
+1. **El informe completo**, durante **7 días** desde que se hizo: la parte de la
+   web (puntuaciones, enlaces, botones, errores de consola, las dos capturas y la
+   receta) y una copia de la «huella» de la página (un resumen matemático de su
+   texto, sus enlaces y sus ficheros, para saber si ha cambiado). Pasados los 7
+   días se borra.
+2. **El informe del perfil** (nombre, rol, experiencia, ciudad y GitHub tal como
+   salen de la página), durante **24 horas**. Pasadas, se borra.
+3. **El historial**, durante **365 días** (un año): la dirección de la web, la
+   fecha, la huella y **solo números**: las notas de la web y del perfil, las
+   cuatro puntuaciones de Lighthouse, cuántos enlaces rotos, botones pequeños y
+   errores de consola hubo, y si cada comprobación del perfil salió bien, con
+   aviso, mal o sin comprobar. **Sin** nombre, ciudad, años ni texto de la
+   página. Con él se cuenta cuántas webs se han analizado y se enseña el cambio
+   desde el análisis anterior.
+
+Una web se reaprovecha **aunque la analice otra persona**: quien pide el análisis
+de una web ya analizada ve el informe guardado, con la fecha, y puede volver a
+analizarla (siempre que haya cambiado, y si no, una vez cada 60 minutos).
+
+No se guarda nada de quien hace el análisis: ni su dirección IP, ni nada que lo
+identifique.
 
 ⚠️ Ten en cuenta una cosa: si la página que analizas tiene datos personales
 —el nombre, el correo o el teléfono de la persona en su portafolio, por ejemplo—, esos
@@ -147,7 +167,10 @@ sobrescribe solo (como mucho 30 MB) y se borra cada vez que se actualiza la web.
 
 ## Para qué
 
-Para hacer el análisis que pides y, si nos escribes, para responderte. Para nada más.
+Para hacer el análisis que pides y, si nos escribes, para responderte. Los
+informes y el historial guardados sirven para dos cosas: no repetir un análisis
+que ya está hecho (y no gastar de más en PageSpeed, GitHub y el modelo) y
+enseñar si una web ha mejorado. Para nada más.
 
 ## Base legal
 
@@ -155,14 +178,20 @@ La ejecución del servicio que has pedido (RGPD art. 6.1.b): pedir el análisis
 de una dirección es pedir el servicio. Si nos escribes, tu consentimiento
 (art. 6.1.a).
 
-Para el registro técnico, el interés legítimo en que la web funcione y no se
-abuse de ella (art. 6.1.f).
+Para el registro técnico, y para guardar los informes y el historial de las webs
+analizadas, el interés legítimo (RGPD art. 6.1.f): no repetir trabajo y enseñar
+la evolución. Se pondera con que son datos que la propia persona publica en su
+web, con un plazo corto (7 días el informe, 24 horas el perfil) y con un
+historial que solo guarda números. Si no estás de acuerdo, puedes oponerte y
+pedir el borrado (ver «Tus derechos»).
 
 ## Cuánto tiempo
 
-El análisis, lo que dura: no se guarda. El registro técnico, hasta que se
-sobrescribe o se actualiza la web. Un correo que nos mandes, lo que haga falta
-para responderte; si pides que se borre, se borra.
+El informe de la web, **7 días**. El informe del perfil, **24 horas**. El
+historial de números, **365 días**. Pasado el plazo se borran solos (al arrancar
+el servidor y cada hora). El registro técnico, hasta que se sobrescribe o se
+actualiza la web. Un correo que nos mandes, lo que haga falta para responderte;
+si pides que se borre, se borra.
 
 ## Con quién se comparte
 
@@ -178,7 +207,9 @@ No se venden datos ni se ceden a terceros para publicidad.
 ## Tus derechos
 
 Puedes pedir acceso, rectificación, supresión, limitación, portabilidad y
-oposición escribiendo a ${CONTACTO}. Si no te respondemos como debemos, puedes
+oposición escribiendo a ${CONTACTO}. **Para que se borre el informe y el
+historial de una web**, escribe a ese correo con su dirección: se borran todos
+los datos que haya de ella, sin esperar a que caduquen. Si no te respondemos como debemos, puedes
 reclamar ante la **Agencia Española de Protección de Datos** (https://www.aepd.es).
 
 ## Edad mínima
@@ -190,7 +221,8 @@ reclamar ante la **Agencia Española de Protección de Datos** (https://www.aepd
 
 **Ninguna.** Esta web no usa cookies, ni propias ni de terceros, no guarda nada
 en tu navegador —ni \`localStorage\`, ni \`sessionStorage\`— y no tiene analítica ni
-contador de visitas.
+contador de visitas. La portada enseña cuántas webs distintas se han analizado:
+sale del historial de arriba, no de quien la visita.
 
 La tipografía se descarga al compilar y se sirve desde este mismo dominio, así
 que abrir la web no le pide nada a Google Fonts ni le da tu dirección IP.

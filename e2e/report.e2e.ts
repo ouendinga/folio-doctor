@@ -14,6 +14,12 @@ const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const WEB = fs.readFileSync(new URL('./fixture-web.json', import.meta.url), 'utf8');
 const PROFILE = fs.readFileSync(new URL('./fixture-profile.json', import.meta.url), 'utf8');
 const json = (body: string) => ({ status: 200, contentType: 'application/json', body });
+// /api/check y /api/stats también van falsos: la portada pide el contador al
+// cargar y comprueba la dirección antes de analizar.
+async function mockBasics(page: Page, portfolios = 3) {
+  await page.route('**/api/check', (route) => route.fulfill(json(JSON.stringify({ portfolio: true, reason: 'Parece un portfolio.', saved: null }))));
+  await page.route('**/api/stats', (route) => route.fulfill(json(JSON.stringify({ portfolios }))));
+}
 const OUT = new URL('./out/', import.meta.url);
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -61,6 +67,7 @@ for (const vp of VIEWPORTS) {
     page.on('pageerror', (e) => errors.push(e.message));
     let sentWeb: Record<string, unknown> | null = null;
     let sentProfile: Record<string, unknown> | null = null;
+    await mockBasics(page);
     await page.route('**/api/audit', async (route) => {
       sentWeb = route.request().postDataJSON();
       await route.fulfill(json(WEB));
@@ -71,7 +78,9 @@ for (const vp of VIEWPORTS) {
     });
 
     await page.goto(BASE);
+    await page.getByText('3 portfolios analizados').waitFor(); // el contador sale del historial
     await noHorizontalScroll(page, 'portada');
+    await page.screenshot({ path: new URL(`${vp.name}-0-portada.png`, OUT).pathname, fullPage: true });
     await page.getByPlaceholder('https://tuportafolio.dev').fill('anaperez.example');
     await page.getByPlaceholder(/Usuario de GitHub/).fill('anaperez');
     await page.getByRole('button', { name: 'Analizar' }).click();
@@ -151,6 +160,7 @@ test('el perfil llega antes que la web y se puede usar mientras tanto', async ()
   const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
   let releaseWeb!: () => void;
   const webGate = new Promise<void>((r) => (releaseWeb = r));
+  await mockBasics(page);
   await page.route('**/api/audit', async (route) => {
     await webGate;
     await route.fulfill(json(WEB));
@@ -179,6 +189,7 @@ test('el perfil llega antes que la web y se puede usar mientras tanto', async ()
 
 test('si el perfil tarda, el mercado se puede rellenar a mano', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await mockBasics(page);
   await page.route('**/api/audit', (route) => route.fulfill(json(WEB)));
   await page.route('**/api/profile', () => undefined); // no responde nunca
   await page.goto(BASE);
@@ -195,5 +206,81 @@ test('si el perfil tarda, el mercado se puede rellenar a mano', async () => {
   assert.equal(await page.getByText('Falta un dato: los años de experiencia').count(), 0);
   await page.getByRole('tab', { name: /Salario/ }).click();
   await page.getByRole('heading', { name: 'Data Engineer según la experiencia' }).waitFor();
+  await page.close();
+});
+
+// Una dirección que no es un portfolio se explica en la portada y no lanza
+// NINGÚN análisis: ni /api/audit ni /api/profile.
+test('una web que no es un portfolio enseña el motivo y no analiza nada', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  const reason = 'No parece el portfolio de una persona: carrito o compra; 13 precios. Pon la web de su portfolio.';
+  let analyses = 0;
+  await page.route('**/api/stats', (route) => route.fulfill(json(JSON.stringify({ portfolios: 1 }))));
+  await page.route('**/api/check', (route) => route.fulfill(json(JSON.stringify({ portfolio: false, reason }))));
+  await page.route('**/api/audit', (route) => (analyses++, route.fulfill(json(WEB))));
+  await page.route('**/api/profile', (route) => (analyses++, route.fulfill(json(PROFILE))));
+
+  await page.goto(BASE);
+  await page.getByText('1 portfolio analizado', { exact: true }).waitFor(); // singular
+  await page.getByPlaceholder('https://tuportafolio.dev').fill('tienda.example');
+  await page.getByRole('button', { name: 'Analizar' }).click();
+  await page.getByRole('alert').getByText(reason).waitFor();
+  await noHorizontalScroll(page, 'no es un portfolio');
+  await page.screenshot({ path: new URL('movil-6-no-portfolio.png', OUT).pathname, fullPage: true });
+  // Sigue en la portada, con el formulario a mano, y no hay informe.
+  assert.equal(await page.getByRole('button', { name: 'Analizar' }).isEnabled(), true);
+  assert.equal(await page.locator('.report-container').count(), 0);
+  await page.waitForTimeout(500);
+  assert.equal(analyses, 0, 'no se debe llamar a /api/audit ni a /api/profile');
+  await page.close();
+});
+
+// Informe reaprovechado: la línea de fecha, la evolución y el botón «Volver a analizar».
+for (const vp of VIEWPORTS) {
+  test(`informe reaprovechado en ${vp.name}: fecha, evolución y botón con espera`, async () => {
+    const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+    const at = new Date(2026, 11, 1, 16, 43).toISOString();
+    const later = new Date(Date.now() + 40 * 60_000);
+    const hh = `${String(later.getHours()).padStart(2, '0')}:${String(later.getMinutes()).padStart(2, '0')}`;
+    const web = { ...JSON.parse(WEB), memory: { analyzedAt: at, reused: true, unchanged: true, retryAt: later.toISOString(), previous: { at: new Date(2026, 10, 12).toISOString(), webScore: 40, brokenLinks: 5 } } };
+    const profile = { ...JSON.parse(PROFILE), memory: { analyzedAt: at, reused: true, unchanged: true, retryAt: null, previous: { at: new Date(2026, 10, 12).toISOString(), profileScore: 30 } } };
+    const sent: Record<string, unknown>[] = [];
+    await mockBasics(page);
+    await page.route('**/api/audit', (route) => (sent.push(route.request().postDataJSON()), route.fulfill(json(JSON.stringify(web)))));
+    await page.route('**/api/profile', (route) => route.fulfill(json(JSON.stringify(profile))));
+
+    await page.goto(BASE);
+    await page.getByPlaceholder('https://tuportafolio.dev').fill('anaperez.example');
+    await page.getByRole('button', { name: 'Analizar' }).click();
+    await page.getByText('Análisis del 01-12 a las 16:43 · la página no ha cambiado desde entonces').waitFor();
+    await page.getByText(/^Desde el 12-11: web 40 → \d+ · perfil 30 → \d+ · enlaces rotos 5 → 1$/).waitFor();
+    const again = page.getByRole('button', { name: /Volver a analizar/ });
+    await again.waitFor();
+    assert.equal(await again.isDisabled(), true, 'antes de la hora, el botón espera');
+    await again.getByText(`disponible a las ${hh}`).waitFor();
+    await noHorizontalScroll(page, 'informe reaprovechado');
+    await page.screenshot({ path: new URL(`${vp.name}-7-reaprovechado.png`, OUT).pathname, fullPage: false });
+    assert.deepEqual(sent, [{ url: 'anaperez.example' }], 'la primera vez no se pide «volver a analizar»');
+    await page.close();
+  });
+}
+
+test('«Volver a analizar» disponible: pide el análisis con force', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  const at = new Date(2026, 11, 1, 16, 43).toISOString();
+  const web = { ...JSON.parse(WEB), memory: { analyzedAt: at, reused: true, unchanged: true, retryAt: null } };
+  const sent: Record<string, unknown>[] = [];
+  await mockBasics(page);
+  await page.route('**/api/audit', (route) => (sent.push(route.request().postDataJSON()), route.fulfill(json(JSON.stringify(web)))));
+  await page.route('**/api/profile', (route) => route.fulfill(json(PROFILE)));
+  await page.goto(BASE);
+  await page.getByPlaceholder('https://tuportafolio.dev').fill('anaperez.example');
+  await page.getByRole('button', { name: 'Analizar' }).click();
+  const again = page.getByRole('button', { name: /Volver a analizar/ });
+  await again.waitFor();
+  await again.click();
+  await page.getByRole('heading', { name: 'Ana Pérez' }).waitFor();
+  await page.waitForFunction(() => document.querySelector('.timestamp')?.textContent?.includes('Análisis del'));
+  assert.deepEqual(sent, [{ url: 'anaperez.example' }, { url: 'anaperez.example', force: true }]);
   await page.close();
 });

@@ -153,6 +153,24 @@ else
 fi
 echo "Aplicación: $APP"
 
+# Volumen persistente para la memoria de informes (SQLite en /data, src/lib/store.ts). Con nombre, para que
+# sobreviva a los relevos y a los despliegues. Se crea una vez; si ya está, no se toca.
+volumen() { # imprime «/data» si la aplicación ya lo tiene montado
+  api "$API/applications/$APP/storages" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+lst=(d.get('persistent_storages') or []) if isinstance(d,dict) else d
+print(next((v.get('mount_path') for v in lst if v.get('mount_path')=='/data'), ''))"
+}
+if [[ -z "$(volumen)" ]]; then
+  api -X POST "$API/applications/$APP/storages" -d '{"type":"persistent","name":"foliodoctor-data","mount_path":"/data"}' >/dev/null
+  # Coolify no siempre contesta con el volumen creado: se mira que esté.
+  [[ -n "$(volumen)" ]] || { echo "Coolify no montó el volumen /data: sin él la memoria de informes se perdería en cada relevo." >&2; exit 1; }
+  echo "Volumen foliodoctor-data → /data creado en Coolify."
+else
+  echo "Volumen /data ya montado."
+fi
+
 # ── 3. Variables, del .env.local a Coolify ───────────────────────────────────────────────────────
 python3 - "$TMP/auth" "$APP" "$REPO/.env.local" <<'PY'
 import json, sys, urllib.request

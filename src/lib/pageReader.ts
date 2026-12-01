@@ -33,10 +33,34 @@ export interface PageContent {
   links: LinkLike[];
   title: string | null;
   description: string | null;
+  // URL de sus scripts y hojas de estilo: los nombres con hash de un build
+  // cambian en cada publicación, así que delatan una versión nueva (fingerprint.ts).
+  assets?: string[];
+}
+
+// Direcciones de scripts y estilos del HTML sin tocar (antes de quitar <script>).
+function assetUrls(html: string, baseUrl: string): string[] {
+  const out = new Set<string>();
+  const add = (raw: string | undefined) => {
+    if (!raw) return;
+    try {
+      out.add(new URL(decodeEntities(raw.trim()), baseUrl).toString());
+    } catch {
+      /* dirección rota: no cuenta */
+    }
+  };
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*("([^"]*)"|'([^']*)')/gi)) add(m[2] ?? m[3]);
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    if (!/\brel\s*=\s*["']?(stylesheet|modulepreload)/i.test(m[0])) continue;
+    const h = /\bhref\s*=\s*("([^"]*)"|'([^']*)')/i.exec(m[0]);
+    add(h?.[2] ?? h?.[3]);
+  }
+  return [...out].sort();
 }
 
 // HTML → texto legible y enlaces. Puro: se prueba con `node --test`.
 export function htmlToPage(html: string, baseUrl: string): PageContent {
+  const assets = assetUrls(html.replace(/<!--[\s\S]*?-->/g, ''), baseUrl);
   const clean = html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style|noscript|svg|template|iframe)\b[\s\S]*?<\/\1\s*>/gi, '');
@@ -77,6 +101,7 @@ export function htmlToPage(html: string, baseUrl: string): PageContent {
     links,
     title: title ? decodeEntities(title).trim() : null,
     description: description ? decodeEntities(description).trim() : null,
+    assets,
   };
 }
 
@@ -84,6 +109,13 @@ export interface PageRead extends PageContent {
   via: 'html' | 'navegador' | 'ninguno';
   ok: boolean; // se pudo leer algo con sustancia
   reason?: string;
+  etag?: string;
+  lastModified?: string;
+  // Solo si se leyó con navegador: el texto del HTML sin pintar. El del navegador
+  // puede cambiar de una lectura a otra aunque la página no haya cambiado (una
+  // animación que escribe letra a letra, medido el 01-12-2026), y la huella
+  // (fingerprint.ts) se apoya en este, más los ficheros del build.
+  htmlText?: string;
 }
 
 // Menos de esto en el cuerpo y suponemos que la página se pinta con JavaScript.
@@ -92,27 +124,32 @@ const THIN = 200;
 export async function readPage(url: string): Promise<PageRead> {
   let fromHtml: PageContent | null = null;
   let reason: string | undefined;
+  let validators: { etag?: string; lastModified?: string } = {};
   try {
     const res = await safeGet(url, { maxBytes: 2_000_000, timeoutMs: 10_000 });
     if (res.status >= 400) reason = `La web respondió ${res.status}`;
     else if (!/html|xml|text\/plain/i.test(res.contentType)) reason = `No es una página (${res.contentType || 'sin tipo'})`;
-    else fromHtml = htmlToPage(res.body, res.url);
+    else {
+      fromHtml = htmlToPage(res.body, res.url);
+      validators = { etag: res.etag, lastModified: res.lastModified };
+    }
   } catch (e) {
     reason = e instanceof Error ? e.message : 'No se pudo descargar la página';
   }
 
-  if (fromHtml && fromHtml.text.length >= THIN) return { ...fromHtml, via: 'html', ok: true };
+  if (fromHtml && fromHtml.text.length >= THIN) return { ...fromHtml, ...validators, via: 'html', ok: true };
 
   // SPA o error: probar con navegador si lo hay (en el VPS sí; sin él, se dice).
   const { readPageInBrowser } = await import('./scraper.ts');
   const fromBrowser = await readPageInBrowser(url);
   if (fromBrowser && fromBrowser.text.length >= THIN) {
-    return { ...fromBrowser, title: fromHtml?.title ?? null, description: fromHtml?.description ?? null, via: 'navegador', ok: true };
+    return { ...fromBrowser, title: fromHtml?.title ?? null, description: fromHtml?.description ?? null, assets: fromHtml?.assets, ...validators, htmlText: fromHtml?.text ?? '', via: 'navegador', ok: true };
   }
 
   if (fromHtml) {
     return {
       ...fromHtml,
+      ...validators,
       via: 'html',
       ok: fromHtml.text.length > 0 || !!fromHtml.description,
       reason: 'La página se pinta con JavaScript y aquí no hay navegador: solo se ha podido leer una parte.',

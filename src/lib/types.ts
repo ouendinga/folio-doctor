@@ -29,6 +29,23 @@ export interface LighthouseResult {
   measured?: boolean; // false = PageSpeed no respondió; las cifras no valen
 }
 
+// Lo que el servidor recuerda de esta página (src/lib/memory.ts). Va aparte del
+// informe: se calcula en cada respuesta y no se guarda con él.
+export interface PreviousNumbers {
+  at: string; // ISO: cuándo se midió
+  webScore?: number | null;
+  brokenLinks?: number | null;
+  profileScore?: number | null;
+}
+
+export interface Memory {
+  analyzedAt: string; // ISO: cuándo se hizo el análisis que se enseña
+  reused: boolean; // se enseña el informe guardado, no uno nuevo
+  unchanged: boolean; // la página no ha cambiado desde ese análisis
+  retryAt: string | null; // ISO: desde cuándo se puede volver a analizar sin cambios; null si ya se puede
+  previous?: PreviousNumbers; // el último análisis con otra huella, para la evolución
+}
+
 export interface AuditReport {
   id: string;
   url: string;
@@ -52,6 +69,7 @@ export interface AuditReport {
   advice?: string; // OpenRouter Markdown output
   overallScore: number | null; // 0-100; null si no se pudo medir nada
   scraperRan?: boolean; // false = el navegador no abrió la página
+  memory?: Memory;
 }
 
 // ── Perfil profesional ────────────────────────────────────────────────────
@@ -134,4 +152,5 @@ export interface ProfileReport {
   score: number | null; // % ponderado de lo que se pudo comprobar
   // Cómo se leyó la página para el perfil (sin navegador si se puede).
   page?: { via: 'html' | 'navegador' | 'ninguno'; ok: boolean; chars: number; reason?: string };
+  memory?: Memory;
 }

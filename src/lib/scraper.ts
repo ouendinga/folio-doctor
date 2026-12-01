@@ -1,7 +1,7 @@
-import { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult } from './types';
-import { assertPublicHost, safeGet, UnsafeUrlError } from './safeUrl';
+import type { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult } from './types.ts';
+import { assertPublicHost, safeGet, UnsafeUrlError } from './safeUrl.ts';
 import type { Page } from 'playwright';
-import { browserSlots } from './browserSlots';
+import { browserSlots } from './browserSlots.ts';
 
 // Playwright cierra sus navegadores al recibir SIGTERM. En el relevo de Coolify
 // eso dejaba sin navegador los análisis que el contenedor viejo aún estaba

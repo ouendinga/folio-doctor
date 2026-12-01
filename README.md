@@ -187,7 +187,10 @@ en curso y sale (como mucho a los 27 s; Coolify lo mataría a los 30). Si aun as
 una petición se pierde en el cambio, el navegador la repite una vez. Por eso
 `/api/health` da 503 unos segundos en cada relevo: **desde fuera se vigila `/`**,
 no la salud. Variables: las de `.env.local` (`OPENROUTER_API_KEY` y, si están,
-`PAGESPEED_API_KEY` y `GITHUB_TOKEN`), sin pasar por pantalla.
+`PAGESPEED_API_KEY` y `GITHUB_TOKEN`), sin pasar por pantalla. La memoria de
+informes (SQLite) vive en `/data`, un volumen con nombre (`foliodoctor-data`)
+que `deploy/desplegar` crea en Coolify la primera vez; sin él se perdería en
+cada relevo. En local, en `./.data` (`FOLIO_DATA_DIR` lo cambia).
 
 - **Memoria:** 1 GB como mucho para el contenedor. Como mucho, dos navegadores
   a la vez (`src/lib/browserSlots.ts`); los demás análisis esperan turno hasta

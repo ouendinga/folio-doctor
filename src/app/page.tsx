@@ -14,6 +14,7 @@ import { ProfileTab } from './components/ProfileTab';
 import { MarketFormView, MarketReadingView, type MarketForm } from './components/MarketTab';
 import { SalaryTab } from './components/SalaryTab';
 import { FichaTab } from './components/FichaTab';
+import { evolutionLine, memoryLine, retryText } from '@/lib/evolution';
 
 const MARKET = marketJson as unknown as MarketData;
 const SO = soJson as unknown as SoData;
@@ -220,6 +221,7 @@ function Report({
   webStep,
   startedAt,
   onReset,
+  onRerun,
 }: {
   url: string;
   startedAt: number;
@@ -227,6 +229,7 @@ function Report({
   profile: Flow<ProfileReport>;
   webStep: number;
   onReset: () => void;
+  onRerun: () => void;
 }) {
   const [tab, setTab] = useState<Tab>('web');
   const report = web.state === 'ok' ? web.data : null;
@@ -258,6 +261,24 @@ function Report({
     document.getElementById(`tab-${t}`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
   };
   const host = new URL(url).hostname;
+  // Lo que el servidor recuerda de esta web: la fecha del análisis que se enseña,
+  // cuándo se puede repetir y cómo ha cambiado desde el anterior.
+  const memory = report?.memory;
+  const wait = retryText(memory);
+  const evolution = useMemo(
+    () =>
+      report || prof
+        ? evolutionLine(
+            [report?.memory?.previous, prof?.memory?.previous].filter((p): p is NonNullable<typeof p> => !!p),
+            {
+              webScore: report?.overallScore,
+              brokenLinks: report && report.scraperRan !== false ? report.links.broken : null,
+              profileScore: prof?.score,
+            },
+          )
+        : null,
+    [report, prof],
+  );
   const pendingFor: Record<Tab, boolean> = {
     web: web.state === 'loading',
     perfil: profile.state === 'loading',
@@ -305,11 +326,20 @@ ${report.advice || ''}
               {url}
             </a>
           </p>
-          <p className="timestamp">{report ? `Analizado el ${new Date(report.timestamp).toLocaleString('es-ES')}` : 'Analizando…'}</p>
+          <p className="timestamp">
+            {report ? (memory ? memoryLine(memory) : `Analizado el ${new Date(report.timestamp).toLocaleString('es-ES')}`) : 'Analizando…'}
+          </p>
+          {evolution && <p className="evolution">{evolution}</p>}
           <div className="button-group no-print">
             <button onClick={onReset} className="action-btn">
               <Icon name="rotate-ccw" size={16} /> Analizar otra
             </button>
+            {memory && (
+              <button onClick={onRerun} className="action-btn" disabled={wait !== null}>
+                <Icon name="refresh-cw" size={16} /> Volver a analizar
+                {wait && <span className="btn-sub">disponible a las {wait}</span>}
+              </button>
+            )}
             {report && (
               <button onClick={exportMarkdown} className="action-btn">
                 <Icon name="file-text" size={16} /> Receta (.md)
@@ -463,6 +493,15 @@ const PROGRESS = [
 // relevo en que el contenedor viejo ya no atiende y el proxy aún no lo sabe.
 const RETRYABLE = new Set([502, 503, 504]);
 
+// El servidor contestó con un error (a diferencia de un fallo de red).
+class HttpError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 // Hasta 5 intentos con espera creciente. Un reintento no repite el análisis: el
 // servidor lo engancha al que ya está en marcha (src/lib/shared.ts). Chrome corta
 // las peticiones largas con ERR_NETWORK_CHANGED si cambia la red del equipo.
@@ -485,7 +524,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
       continue;
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+    if (!res.ok) throw new HttpError(data.error || `Error ${res.status}`, res.status);
     return data as T;
   }
 }
@@ -495,7 +534,10 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Error de re
 export default function Home() {
   const [url, setUrl] = useState('');
   const [github, setGithub] = useState('');
-  const [session, setSession] = useState<{ id: number; url: string } | null>(null);
+  const [session, setSession] = useState<{ id: number; url: string; target: string; github: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [rejected, setRejected] = useState<string | null>(null);
+  const [portfolios, setPortfolios] = useState<number | null>(null);
   const [web, setWeb] = useState<Flow<AuditReport>>({ state: 'loading' });
   const [profile, setProfile] = useState<Flow<ProfileReport>>({ state: 'loading' });
   const [step, setStep] = useState(0);
@@ -508,10 +550,41 @@ export default function Home() {
     return () => clearInterval(id);
   }, [webLoading]);
 
-  const handleAudit = (e: React.FormEvent) => {
+  // Cuántas webs distintas se han analizado (sale del historial del servidor).
+  // Si no hay base de datos, el servidor dice 0 y no se enseña nada.
+  useEffect(() => {
+    fetch('/api/stats')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => typeof d?.portfolios === 'number' && setPortfolios(d.portfolios))
+      .catch(() => undefined);
+  }, []);
+
+  // Lanza los dos análisis a la vez; cada uno pinta lo suyo cuando llega. Si la
+  // persona ya ha pedido otro análisis, la respuesta vieja se descarta.
+  // `force` es «Volver a analizar»: el servidor decide si toca ya (una vez por hora).
+  const launch = (shown: string, target: string, githubUser: string, force: boolean) => {
+    const id = Date.now();
+    setError(null);
+    setStep(0);
+    setWeb({ state: 'loading' });
+    setProfile({ state: 'loading' });
+    setSession({ id, url: shown, target, github: githubUser });
+    const still = (fn: () => void) => setSession((cur) => (cur?.id === id ? (fn(), cur) : cur));
+    const extra = force ? { force: true } : {};
+    postJson<AuditReport>('/api/audit', { url: target, ...extra }).then(
+      (data) => still(() => setWeb({ state: 'ok', data })),
+      (err) => still(() => setWeb({ state: 'error', error: errorText(err) })),
+    );
+    postJson<ProfileReport>('/api/profile', { url: target, github: githubUser || undefined, ...extra }).then(
+      (data) => still(() => setProfile({ state: 'ok', data })),
+      (err) => still(() => setProfile({ state: 'error', error: errorText(err) })),
+    );
+  };
+
+  const handleAudit = async (e: React.FormEvent) => {
     e.preventDefault();
     const target = url.trim();
-    if (!target) return;
+    if (!target || checking) return;
     let shown: string;
     try {
       shown = new URL(/^https?:\/\//i.test(target) ? target : `https://${target}`).toString();
@@ -519,23 +592,28 @@ export default function Home() {
       setError('Esa dirección no es válida.');
       return;
     }
-    const id = Date.now();
     setError(null);
-    setStep(0);
-    setWeb({ state: 'loading' });
-    setProfile({ state: 'loading' });
-    setSession({ id, url: shown });
-    // Los dos a la vez; cada uno pinta lo suyo cuando llega. Si la persona ya
-    // ha pedido otro análisis, la respuesta vieja se descarta.
-    const still = (fn: () => void) => setSession((cur) => (cur?.id === id ? (fn(), cur) : cur));
-    postJson<AuditReport>('/api/audit', { url: target }).then(
-      (data) => still(() => setWeb({ state: 'ok', data })),
-      (err) => still(() => setWeb({ state: 'error', error: errorText(err) })),
-    );
-    postJson<ProfileReport>('/api/profile', { url: target, github: github.trim() || undefined }).then(
-      (data) => still(() => setProfile({ state: 'ok', data })),
-      (err) => still(() => setProfile({ state: 'error', error: errorText(err) })),
-    );
+    setRejected(null);
+    setChecking(true);
+    // Antes de analizar nada: ¿es un portfolio? Si no lo es, se dice por qué y no
+    // se lanza ningún análisis. Si la comprobación falla por otra causa, se sigue:
+    // las rutas de análisis vuelven a aplicar el filtro en el servidor.
+    try {
+      const check = await postJson<{ portfolio: boolean; reason?: string }>('/api/check', { url: target });
+      if (check.portfolio === false) {
+        setRejected(check.reason || 'Esa dirección no parece un portfolio.');
+        setChecking(false);
+        return;
+      }
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 400) {
+        setError(err.message);
+        setChecking(false);
+        return;
+      }
+    }
+    setChecking(false);
+    launch(shown, target, github.trim(), false);
   };
 
   const reset = () => {
@@ -543,6 +621,7 @@ export default function Home() {
     setUrl('');
     setGithub('');
     setError(null);
+    setRejected(null);
   };
 
   return (
@@ -593,8 +672,8 @@ export default function Home() {
                     onChange={(e) => setUrl(e.target.value)}
                     required
                   />
-                  <button type="submit" className="submit-btn" disabled={!url.trim()}>
-                    Analizar
+                  <button type="submit" className="submit-btn" disabled={!url.trim() || checking}>
+                    {checking ? 'Comprobando…' : 'Analizar'}
                   </button>
                 </div>
                 <label className="github-field">
@@ -614,6 +693,16 @@ export default function Home() {
                   <Icon name="triangle-alert" size={16} /> {error}
                 </p>
               )}
+              {rejected && (
+                <p className="note warn-note not-portfolio" role="alert">
+                  <Icon name="triangle-alert" size={16} /> <span>{rejected}</span>
+                </p>
+              )}
+              {portfolios != null && portfolios >= 1 && (
+                <p className="counter">
+                  {portfolios.toLocaleString('es-ES')} {portfolios === 1 ? 'portfolio analizado' : 'portfolios analizados'}
+                </p>
+              )}
             </div>
             <ol className="hero-steps">
               {TABS.map((t, i) => (
@@ -627,7 +716,18 @@ export default function Home() {
           </section>
         )}
 
-        {session && <Report key={session.id} url={session.url} startedAt={session.id} web={web} profile={profile} webStep={step} onReset={reset} />}
+        {session && (
+          <Report
+            key={session.id}
+            url={session.url}
+            startedAt={session.id}
+            web={web}
+            profile={profile}
+            webStep={step}
+            onReset={reset}
+            onRerun={() => launch(session.url, session.target, session.github, true)}
+          />
+        )}
       </main>
 
       <footer>

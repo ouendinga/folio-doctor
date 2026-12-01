@@ -46,3 +46,6 @@ src/data/reports/
 
 # Capturas del e2e: se miran, no se versionan.
 e2e/out/
+
+# Memoria de informes en local (SQLite): son datos de quien analizó, no código.
+/.data/

@@ -7,3 +7,4 @@ e2e/out
 test-results
 tsconfig.tsbuildinfo
 *.log
+.data

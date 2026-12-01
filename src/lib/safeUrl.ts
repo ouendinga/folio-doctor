@@ -113,6 +113,8 @@ export interface SafeResponse {
   contentType: string;
   body: string;
   truncated: boolean;
+  etag?: string; // validadores del servidor, si los da (para la huella de la página)
+  lastModified?: string;
 }
 
 interface SafeGetOptions {
@@ -142,9 +144,11 @@ function requestOnce(url: URL, opts: Required<SafeGetOptions>): Promise<SafeResp
         const status = res.statusCode ?? 0;
         const location = res.headers.location;
         const contentType = String(res.headers['content-type'] || '');
+        const etag = res.headers.etag ? String(res.headers.etag) : undefined;
+        const lastModified = res.headers['last-modified'] ? String(res.headers['last-modified']) : undefined;
         if (opts.method === 'HEAD' || (status >= 300 && status < 400)) {
           res.resume();
-          return resolve({ url: url.toString(), status, contentType, body: '', truncated: false, location });
+          return resolve({ url: url.toString(), status, contentType, body: '', truncated: false, location, etag, lastModified });
         }
         const chunks: Buffer[] = [];
         let size = 0;
@@ -158,7 +162,7 @@ function requestOnce(url: URL, opts: Required<SafeGetOptions>): Promise<SafeResp
           chunks.push(c);
           size += c.length;
         });
-        const done = () => resolve({ url: url.toString(), status, contentType, body: Buffer.concat(chunks).subarray(0, opts.maxBytes).toString('utf8'), truncated });
+        const done = () => resolve({ url: url.toString(), status, contentType, body: Buffer.concat(chunks).subarray(0, opts.maxBytes).toString('utf8'), truncated, etag, lastModified });
         res.on('end', done);
         res.on('close', done);
         res.on('error', reject);

@@ -1151,3 +1151,14 @@ footer .legal-links a {
   .band-chart.wide li { grid-template-columns: 5.5rem 1fr; }
   .band-chart.wide li .band-value { grid-column: 1 / -1; text-align: left; }
 }
+
+/* Memoria de informes: contador de la portada, aviso de «no es un portfolio»,
+   evolución y el botón «Volver a analizar». */
+.hero .counter { margin: 1rem auto 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+.not-portfolio { margin-top: 1rem; align-items: flex-start; text-align: left; }
+.not-portfolio span { min-width: 0; overflow-wrap: anywhere; }
+.patient-info .evolution { font-size: 0.9rem; color: var(--color-cyan); font-weight: 600; margin-top: 0.35rem; overflow-wrap: anywhere; }
+.action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.action-btn:disabled:hover { border-color: var(--border-color); color: var(--text-primary); }
+.action-btn .btn-sub { display: block; font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
+.action-btn:has(.btn-sub) { flex-wrap: wrap; text-align: center; }
