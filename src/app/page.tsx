@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AuditReport, ProfileReport } from '@/lib/types';
 import { markdownToHtml, getScoreColorClass, getHealthStatusClass } from '@/lib/utils';
-import { bucketForYears, readMarket, roles as marketRoles, techCatalog, type MarketData, type SoData } from '@/lib/market';
+import { bucketForYears, readMarket, readOfficial, roles as marketRoles, techCatalog, type MarketData, type OfficialData, type SoData } from '@/lib/market';
 import marketJson from '@/data/market/manfred-tcr-2026.json';
 import soJson from '@/data/market/stackoverflow-2025-es.json';
+import officialJson from '@/data/market/oficiales-es.json';
 import { Icon, type IconName } from './components/Icon';
 import { ProfileTab } from './components/ProfileTab';
 import { MarketFormView, MarketReadingView, type MarketForm } from './components/MarketTab';
@@ -14,6 +15,7 @@ import { FichaTab } from './components/FichaTab';
 
 const MARKET = marketJson as unknown as MarketData;
 const SO = soJson as unknown as SoData;
+const OFFICIAL = officialJson as unknown as OfficialData;
 
 type Tab = 'web' | 'perfil' | 'mercado' | 'salario' | 'ficha';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -251,6 +253,8 @@ function Report({
     [form, salary],
   );
 
+  const official = useMemo(() => readOfficial(OFFICIAL, salary), [salary]);
+
   const idx = TABS.findIndex((t) => t.id === tab);
   const go = (t: Tab) => {
     setTab(t);
@@ -398,7 +402,7 @@ ${report.advice || ''}
           )}
           {t.id === 'salario' &&
             (reading ? (
-              <SalaryTab reading={reading} salary={salary} setSalary={setSalary} />
+              <SalaryTab reading={reading} official={official} salary={salary} setSalary={setSalary} />
             ) : (
               <div className="tab-panel-inner">
                 {form ? <NeedsChoice /> : <Pending title="Esperando a tu perfil" />}
@@ -441,7 +445,10 @@ ${report.advice || ''}
         comunidad Manfred para cambiar de trabajo; ofertas: las de los últimos 12 meses recogidas por TheirStack. FolioDoctor selecciona y cruza
         las cifras sin modificarlas; la tensión, la mediana por franjas y el percentil son cálculos nuestros. Segunda opinión:{' '}
         <a href={SO.meta.url} target="_blank" rel="noopener noreferrer">Stack Overflow Developer Survey {SO.meta.edition}</a>, {SO.meta.respondentsSpain}{' '}
-        respuestas desde España, licencia <a href={SO.meta.licenseUrl} target="_blank" rel="noopener noreferrer">ODbL 1.0</a>.
+        respuestas desde España, licencia <a href={SO.meta.licenseUrl} target="_blank" rel="noopener noreferrer">ODbL 1.0</a>. Referencia oficial:
+        elaboración propia con datos extraídos del sitio web del INE (www.ine.es,{' '}
+        <a href={OFFICIAL.ine.licenseUrl} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>) y de{' '}
+        <a href={OFFICIAL.eurostat.url} target="_blank" rel="noopener noreferrer">Eurostat</a>.
       </p>
     </div>
   );

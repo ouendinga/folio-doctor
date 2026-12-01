@@ -145,3 +145,18 @@ test('la lectura lleva la segunda opinión y el uso en España de cada tecnolog�
   // sin la segunda fuente, la lectura sigue igual
   assert.equal(readMarket(data, { role: 'Full-Stack Developer', exp: '5-10', city: null, english: null, modality: null, stack: [], salary: null }).secondOpinion, null);
 });
+
+import { readOfficial, type OfficialData } from '../src/lib/market.ts';
+const off = JSON.parse(fs.readFileSync(new URL('../src/data/market/oficiales-es.json', import.meta.url), 'utf8')) as OfficialData;
+
+test('referencia oficial: INE 2022 (CC BY 4.0) y Eurostat, con sus cifras', () => {
+  assert.match(off.ine.license, /CC BY 4\.0/);
+  const r = readOfficial(off, null);
+  assert.deepEqual(r.ine.quantiles, [25979, 32763, 41846, 54731, 67741]);
+  assert.equal(r.ine.allMedian, 22383);
+  assert.equal(r.europe.gapPct, -21); // 45.646 frente a 57.522
+  assert.equal(r.europe.rank, 16);
+  assert.equal(r.europe.of, 34);
+  assert.equal(r.ine.yours, null);
+  assert.equal(readOfficial(off, 41846).ine.yours!.p, 50);
+});

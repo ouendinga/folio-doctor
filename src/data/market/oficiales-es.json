@@ -1,0 +1,263 @@
+{
+  "meta": {
+    "extractedAt": "2026-12-01"
+  },
+  "ine": {
+    "source": "INE · Encuesta Cuatrienal de Estructura Salarial (EAES), ganancia bruta anual por trabajador, Total Nacional, CNO-11",
+    "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=36830",
+    "table": "36830",
+    "license": "Creative Commons Reconocimiento 4.0 (CC BY 4.0); citar «Elaboración propia con datos extraídos del sitio web del INE: www.ine.es»",
+    "licenseUrl": "https://www.ine.es/dyngs/AYU/index.htm?cid=125",
+    "year": 2022,
+    "occupation": "Profesionales de las tecnologías de la información",
+    "annualMean": 45093.97,
+    "annualMedian": 41845.95,
+    "allOccupations": {
+      "annualMean": 26948.87,
+      "annualMedian": 22383.11
+    },
+    "extra": {
+      "unit": "EUR brutos anuales por trabajador (dato base, Total Nacional)",
+      "note": "Valores negativos del INE (poca fiabilidad muestral) se dejan a null.",
+      "ticDistribution": {
+        "mean": 45093.97,
+        "p10": 25978.96,
+        "q1": 32763.0,
+        "median": 41845.95,
+        "q3": 54730.64,
+        "p90": 67741.25
+      },
+      "allOccupationsDistribution": {
+        "mean": 26948.87,
+        "p10": 10657.37,
+        "q1": 15913.52,
+        "median": 22383.11,
+        "q3": 33561.62,
+        "p90": 48217.21
+      },
+      "ticBySex": {
+        "hombres": {
+          "mean": 46519.24,
+          "p10": 26864.03,
+          "q1": 34066.77,
+          "median": 43189.75,
+          "q3": 56106.16,
+          "p90": 69133.7
+        },
+        "mujeres": {
+          "mean": 41410.99,
+          "p10": 22650.0,
+          "q1": 28965.48,
+          "median": 38491.44,
+          "q3": 50249.97,
+          "p90": 63058.24
+        }
+      },
+      "ticTechnicians": {
+        "occupation": "Técnicos de las tecnologías de la información y las comunicaciones (TIC)",
+        "mean": 33908.59,
+        "p10": 16999.68,
+        "q1": 22049.3,
+        "median": 30242.58,
+        "q3": 41962.32,
+        "p90": 56617.75
+      }
+    }
+  },
+  "eurostat": {
+    "source": "Eurostat · Structure of Earnings Survey 2022 (SES), ganancia media anual por sexo, ocupación y actividad económica",
+    "url": "https://ec.europa.eu/eurostat/databrowser/view/earn_ses22_49/default/table",
+    "dataset": "earn_ses22_49",
+    "filters": "sex=T (ambos sexos); indic_se=ERN (ganancia bruta); unit=EUR; isco08=OC2 (Professionals); nace_r2=J (Información y comunicaciones); sizeclas=GE10 (empresas de 10 o más empleados, la única con dato UE-27). Las tablas públicas solo llegan a ISCO-08 de 1 dígito: no existe el grupo 25 (ICT professionals), así que OC2 dentro de NACE J es el proxy más cercano.",
+    "license": "Reutilización de datos estadísticos autorizada (comercial o no) citando la fuente; Decisión 2011/833/UE de la Comisión",
+    "licenseUrl": "https://ec.europa.eu/eurostat/web/main/help/copyright-notice",
+    "year": 2022,
+    "occupation": "ISCO-08 OC2 Professionals (grupo 2 completo) en NACE Rev.2 J Información y comunicaciones; el ISCO 25 no está publicado",
+    "unit": "EUR brutos anuales (media)",
+    "spain": 45646,
+    "eu27": 57522,
+    "countries": [
+      [
+        "CH",
+        "Switzerland",
+        126024
+      ],
+      [
+        "IE",
+        "Ireland",
+        90905
+      ],
+      [
+        "DK",
+        "Denmark",
+        88248
+      ],
+      [
+        "IS",
+        "Iceland",
+        87055
+      ],
+      [
+        "NO",
+        "Norway",
+        84544
+      ],
+      [
+        "DE",
+        "Germany",
+        78189
+      ],
+      [
+        "LU",
+        "Luxembourg",
+        76730
+      ],
+      [
+        "BE",
+        "Belgium",
+        74098
+      ],
+      [
+        "AT",
+        "Austria",
+        71668
+      ],
+      [
+        "NL",
+        "Netherlands",
+        69120
+      ],
+      [
+        "FI",
+        "Finland",
+        65145
+      ],
+      [
+        "FR",
+        "France",
+        60737
+      ],
+      [
+        "SE",
+        "Sweden",
+        58225
+      ],
+      [
+        "CY",
+        "Cyprus",
+        53572
+      ],
+      [
+        "IT",
+        "Italy",
+        49625
+      ],
+      [
+        "ES",
+        "Spain",
+        45646
+      ],
+      [
+        "SI",
+        "Slovenia",
+        43817
+      ],
+      [
+        "LT",
+        "Lithuania",
+        43622
+      ],
+      [
+        "CZ",
+        "Czechia",
+        43077
+      ],
+      [
+        "EE",
+        "Estonia",
+        42753
+      ],
+      [
+        "MT",
+        "Malta",
+        40893
+      ],
+      [
+        "RO",
+        "Romania",
+        40037
+      ],
+      [
+        "PT",
+        "Portugal",
+        39232
+      ],
+      [
+        "LV",
+        "Latvia",
+        37414
+      ],
+      [
+        "RS",
+        "Serbia",
+        36070
+      ],
+      [
+        "HR",
+        "Croatia",
+        32494
+      ],
+      [
+        "SK",
+        "Slovakia",
+        31617
+      ],
+      [
+        "BG",
+        "Bulgaria",
+        30903
+      ],
+      [
+        "EL",
+        "Greece",
+        30635
+      ],
+      [
+        "HU",
+        "Hungary",
+        30147
+      ],
+      [
+        "PL",
+        "Poland",
+        29721
+      ],
+      [
+        "MK",
+        "North Macedonia",
+        23057
+      ],
+      [
+        "BA",
+        "Bosnia and Herzegovina",
+        21234
+      ],
+      [
+        "AL",
+        "Albania",
+        12253
+      ]
+    ],
+    "extra": {
+      "updatedAtSource": "2026-02-09T23:00:00+0100",
+      "sectorJAllOccupations": {
+        "spain": 39426,
+        "eu27": 54364
+      },
+      "allActivitiesProfessionalsGE10": {
+        "spain": 43982,
+        "eu27": null
+      }
+    }
+  }
+}

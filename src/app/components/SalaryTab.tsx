@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { EXP_LABELS, type MarketReading } from '@/lib/market';
+import { EXP_LABELS, type MarketReading, type OfficialReading } from '@/lib/market';
 import { fmtEur, fmtPct, parseSalary } from '@/lib/format';
 import { Icon } from './Icon';
 
@@ -89,7 +89,72 @@ function SecondOpinionCard({ reading }: { reading: MarketReading }) {
   );
 }
 
-export function SalaryTab({ reading, salary, setSalary }: { reading: MarketReading; salary: number | null; setSalary: (n: number | null) => void }) {
+function OfficialCard({ off, salary }: { off: OfficialReading; salary: number | null }) {
+  const { ine, europe } = off;
+  return (
+    <section className="detail-section-card">
+      <h3>
+        <Icon name="briefcase" /> Referencia oficial
+      </h3>
+      <p className="small muted">
+        <a href={ine.url} target="_blank" rel="noopener noreferrer">INE, Encuesta de Estructura Salarial {ine.year}</a>: ganancia bruta anual de toda
+        la plantilla asalariada de «{ine.occupation.toLowerCase()}», también consultoras y pymes. No separa rol ni experiencia y llega con años de
+        retraso: sirve para situarte, no para afinar. Elaboración propia con datos extraídos del sitio web del INE: www.ine.es (
+        <a href={ine.licenseUrl} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>).
+      </p>
+      <div className="stat-tiles">
+        <div className="tile">
+          <span className="tile-label">Profesionales TIC en España</span>
+          <span className="tile-value num">{fmtEur(ine.quantiles[2])}</span>
+          <span className="tile-foot">mediana · media {fmtEur(ine.mean)}</span>
+        </div>
+        <div className="tile">
+          <span className="tile-label">Todas las ocupaciones</span>
+          <span className="tile-value num">{fmtEur(ine.allMedian)}</span>
+          <span className="tile-foot">mediana en España</span>
+        </div>
+        <div className="tile">
+          <span className="tile-label">España frente a la UE-27</span>
+          <span className="tile-value num">
+            {europe.gapPct > 0 ? '+' : ''}
+            {europe.gapPct} %
+          </span>
+          <span className="tile-foot">
+            {fmtEur(europe.spain)} frente a {fmtEur(europe.eu27)} · puesto {europe.rank} de {europe.of}
+          </span>
+        </div>
+      </div>
+      <PercentileStrip q={ine.quantiles} yours={salary} />
+      {ine.yours && (
+        <p className="verdict-line">
+          {ine.yours.outside === 'below'
+            ? 'Por debajo del 90 % de los profesionales TIC en España (2022).'
+            : ine.yours.outside === 'above'
+              ? 'Por encima del 90 % de los profesionales TIC en España (2022).'
+              : `Por encima del ${ine.yours.p} % de los profesionales TIC en España (2022).`}
+        </p>
+      )}
+      <p className="small muted">
+        Europa: <a href={europe.url} target="_blank" rel="noopener noreferrer">Eurostat, Structure of Earnings Survey {europe.year}</a>, media de
+        los profesionales del sector de información y comunicaciones (empresas de 10 o más personas). Eurostat no publica el grupo TIC por separado:
+        es una aproximación. Reutilización autorizada citando la fuente (
+        <a href={europe.licenseUrl} target="_blank" rel="noopener noreferrer">aviso de Eurostat</a>).
+      </p>
+    </section>
+  );
+}
+
+export function SalaryTab({
+  reading,
+  official,
+  salary,
+  setSalary,
+}: {
+  reading: MarketReading;
+  official: OfficialReading | null;
+  salary: number | null;
+  setSalary: (n: number | null) => void;
+}) {
   const [raw, setRaw] = useState(salary ? String(salary) : '');
   const s = reading.salary;
   const yours = s.yours;
@@ -173,6 +238,8 @@ export function SalaryTab({ reading, salary, setSalary }: { reading: MarketReadi
       </section>
 
       {reading.secondOpinion && <SecondOpinionCard reading={reading} />}
+
+      {official && <OfficialCard off={official} salary={salary} />}
 
       {s.askPcts.length > 0 && (
         <section className="detail-section-card">

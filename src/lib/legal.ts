@@ -66,6 +66,13 @@ la **Open Database License (ODbL) 1.0**
 FolioDoctor son una base de datos derivada y se ofrecen bajo la misma licencia
 (ver en el repositorio «src/data/market/LICENCIAS.md»).
 
+Como referencia oficial: elaboración propia con datos extraídos del sitio web del
+INE (www.ine.es), Encuesta de Estructura Salarial 2022, con licencia CC BY 4.0
+(https://www.ine.es/dyngs/AYU/index.htm?cid=125), y datos de Eurostat (Structure
+of Earnings Survey 2022, reutilización autorizada citando la fuente:
+https://ec.europa.eu/eurostat/web/main/help/copyright-notice). Ni el INE ni
+Eurostat patrocinan ni respaldan este uso.
+
 Los iconos son de Lucide (licencia ISC).
 
 Las marcas, nombres y logotipos de terceros que aparezcan pertenecen a sus

@@ -490,3 +490,73 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
 
   return out;
 }
+
+// ── Referencia oficial: INE (CC BY 4.0) y Eurostat (reutilización citando) ──
+// Ganancia bruta anual 2022 de toda la plantilla asalariada: no distingue rol ni
+// experiencia y llega con retraso. Sirve para situar, no para afinar.
+interface Dist {
+  mean: number;
+  p10: number;
+  q1: number;
+  median: number;
+  q3: number;
+  p90: number;
+}
+export interface OfficialData {
+  ine: {
+    source: string;
+    url: string;
+    license: string;
+    licenseUrl: string;
+    year: number;
+    occupation: string;
+    allOccupations: { annualMean: number; annualMedian: number };
+    extra: { ticDistribution: Dist; allOccupationsDistribution: Dist; ticTechnicians?: Dist & { occupation: string } };
+  };
+  eurostat: { source: string; url: string; license: string; licenseUrl: string; year: number; occupation: string; spain: number; eu27: number; countries: [string, string, number][] };
+}
+
+export interface OfficialReading {
+  ine: {
+    year: number;
+    source: string;
+    url: string;
+    licenseUrl: string;
+    occupation: string;
+    quantiles: number[]; // P10, P25, P50, P75, P90
+    mean: number;
+    allMedian: number;
+    yours: { p: number; outside: 'below' | 'above' | null } | null;
+  };
+  europe: { year: number; source: string; url: string; licenseUrl: string; spain: number; eu27: number; gapPct: number; rank: number; of: number };
+}
+
+export function readOfficial(off: OfficialData, salary: number | null): OfficialReading {
+  const d = off.ine.extra.ticDistribution;
+  const quantiles = [d.p10, d.q1, d.median, d.q3, d.p90].map((v) => Math.round(v));
+  const sorted = [...off.eurostat.countries].sort((a, b) => b[2] - a[2]);
+  return {
+    ine: {
+      year: off.ine.year,
+      source: off.ine.source,
+      url: off.ine.url,
+      licenseUrl: off.ine.licenseUrl,
+      occupation: off.ine.occupation,
+      quantiles,
+      mean: Math.round(d.mean),
+      allMedian: Math.round(off.ine.allOccupations.annualMedian),
+      yours: salary && salary > 0 ? percentileOf(salary, quantiles) : null,
+    },
+    europe: {
+      year: off.eurostat.year,
+      source: off.eurostat.source,
+      url: off.eurostat.url,
+      licenseUrl: off.eurostat.licenseUrl,
+      spain: off.eurostat.spain,
+      eu27: off.eurostat.eu27,
+      gapPct: Math.round(((off.eurostat.spain - off.eurostat.eu27) / off.eurostat.eu27) * 100),
+      rank: sorted.findIndex((c) => c[0] === 'ES') + 1,
+      of: sorted.length,
+    },
+  };
+}

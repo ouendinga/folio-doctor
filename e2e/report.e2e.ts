@@ -124,6 +124,8 @@ for (const vp of VIEWPORTS) {
     // Segunda fuente, con su muestra a la vista
     await page.getByRole('heading', { name: 'Segunda opinión' }).waitFor();
     await page.getByText(/17 respuestas/).first().waitFor();
+    await page.getByRole('heading', { name: 'Referencia oficial' }).waitFor();
+    await page.getByText(/Por encima del \d+ % de los profesionales TIC/).waitFor(); // 42k frente al INE
     await noHorizontalScroll(page, 'salario');
     await page.screenshot({ path: new URL(`${vp.name}-4-salario.png`, OUT).pathname, fullPage: true });
 

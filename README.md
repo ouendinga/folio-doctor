@@ -103,7 +103,18 @@ Como **segunda opinión** del salario y del uso de cada tecnología, la
 solo quien responde desde España (717 respuestas, 544 con salario), bajo
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Es una muestra
 mucho menor: se enseña siempre con su número de respuestas, y por debajo de 10
-no se enseña. Licencias de cada fichero en `src/data/market/LICENCIAS.md`.
+no se enseña.
+
+Y como **referencia oficial**, el INE (Encuesta de Estructura Salarial 2022:
+profesionales de las tecnologías de la información, mediana 41.846 € frente a
+22.383 € del total de ocupaciones; CC BY 4.0) y Eurostat (España frente a la
+UE-27 en el sector de información y comunicaciones). Son de 2022 y de toda la
+plantilla asalariada, sin rol ni experiencia: sirven para situar, no para
+afinar, y la interfaz lo dice.
+
+Licencias de cada fichero en `src/data/market/LICENCIAS.md`. Los scripts que
+los generan están en `scripts/` (`extraer-manfred.mjs`,
+`extraer-stackoverflow.py`, `extraer-oficiales.py`).
 
 ## Stack
 

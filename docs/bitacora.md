@@ -76,6 +76,12 @@ hasta el 30-11 se rellenaba con cifras inventadas. Decisión pendiente en
 **Cómo se deshace.** Rama sin fusionar. Si se fusiona y hay que volver:
 revertir sus commits; el cliente y las dos rutas van en el mismo despliegue.
 
-**Qué queda.** Fuentes oficiales (INE y Eurostat) en curso; ofertas en vivo
-(Adzuna, necesita clave) y lenguajes de GitHub en España (Innovation Graph),
-pendientes.
+- **Referencia oficial**: INE, Encuesta de Estructura Salarial 2022 (tabla
+  36830, CC BY 4.0): profesionales TIC, mediana 41.846 € (P10 25.979 – P90
+  67.741), total ocupaciones 22.383 €. Eurostat SES 2022 (`earn_ses22_49`):
+  España 45.646 € frente a UE-27 57.522 € (−21 %, puesto 16 de 34), con la
+  salvedad de que Eurostat no publica el grupo TIC y se usa «profesionales del
+  sector de información y comunicaciones».
+
+**Qué queda.** Ofertas en vivo (Adzuna, necesita clave) y lenguajes de GitHub
+en España (Innovation Graph), sin empezar: el intento se cortó por cuota.
