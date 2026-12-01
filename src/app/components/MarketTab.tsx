@@ -5,11 +5,14 @@ import {
   EXP_LABELS,
   ENGLISH_LABELS,
   MODALITY_LABELS,
+  canonicalTech,
+  rolesBoard,
   techCatalog,
   type MarketData,
   type MarketReading,
   type Modality,
   type ExpBucket,
+  type TechReading,
   type TensionVerdict,
   type EnglishLevel,
 } from '@/lib/market';
@@ -45,14 +48,38 @@ export function VerdictTag({ verdict, ratio }: { verdict: TensionVerdict | null;
 
 // Grupos del informe para elegir stack; lo que solo sale en las ofertas va aparte.
 function stackGroups(data: MarketData): [string, string[]][] {
-  const canon = (n: string) => ({ NodeJS: 'Node.js', 'Microsoft Azure': 'Azure', 'Angular2+': 'Angular' })[n] ?? n;
-  const groups: [string, string[]][] = Object.entries(data.talent.techByArea).map(([area, rows]) => [area, rows.map(([n]) => canon(n))]);
+  const groups: [string, string[]][] = Object.entries(data.talent.techByArea).map(([area, rows]) => [area, rows.map(([n]) => canonicalTech(n))]);
   const seen = new Set(groups.flatMap(([, g]) => g));
   const extra = techCatalog(data)
     .map((t) => t.name)
     .filter((n) => !seen.has(n));
   groups.push(['Más en las ofertas', extra]);
   return groups;
+}
+
+// Tramo de experiencia en un toque: es el único dato que casi ninguna web dice
+// y sin él no hay «tu casilla» de salario.
+export function ExpPicker({ value, onPick }: { value: ExpBucket | null; onPick: (b: ExpBucket) => void }) {
+  return (
+    <div className="chip-row" role="group" aria-label="Años de experiencia">
+      {EXP_BUCKETS.map((b) => (
+        <button type="button" key={b} className="chip-toggle" aria-pressed={value === b} onClick={() => onPick(b)}>
+          {EXP_LABELS[b]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function profileSummary(form: MarketForm): { text: string; missing: boolean }[] {
+  return [
+    { text: form.role ?? 'Rol sin elegir', missing: !form.role },
+    { text: form.exp ? EXP_LABELS[form.exp] : 'Experiencia sin indicar', missing: !form.exp },
+    { text: form.city || 'Ciudad sin indicar', missing: !form.city },
+    { text: form.english != null ? `Inglés ${ENGLISH_LABELS[form.english].split(' ')[0].toLowerCase()}` : 'Inglés sin indicar', missing: form.english == null },
+    { text: form.modality ? MODALITY_LABELS[form.modality] : 'Modalidad sin indicar', missing: !form.modality },
+    { text: `${form.stack.length} tecnología${form.stack.length === 1 ? '' : 's'}`, missing: form.stack.length === 0 },
+  ];
 }
 
 export function MarketFormView({
@@ -74,93 +101,101 @@ export function MarketFormView({
 
   return (
     <section className="detail-section-card market-form">
-      <h3>
-        <Icon name="user-round" /> Tu lectura automática
-      </h3>
-      <p className="muted small">
-        Relleno lo que he podido deducir de tu web y tu GitHub. Si algo no cuadra, cámbialo: la lectura se recalcula al momento y nada
-        de esto se envía a ningún sitio.
-      </p>
-      <div className="form-grid">
-        <label className="field">
-          <span>Rol</span>
-          <select value={form.role ?? ''} onChange={(e) => set('role', e.target.value || null)}>
-            <option value="">Elige tu rol</option>
-            {roles.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-          {hint('role')}
-        </label>
-        <label className="field">
-          <span>Experiencia</span>
-          <select value={form.exp ?? ''} onChange={(e) => set('exp', (e.target.value || null) as ExpBucket | null)}>
-            <option value="">Elige tu experiencia</option>
-            {EXP_BUCKETS.map((b) => (
-              <option key={b} value={b}>
-                {EXP_LABELS[b]}
-              </option>
-            ))}
-          </select>
-          {hint('exp')}
-        </label>
-        <label className="field">
-          <span>Ciudad</span>
-          <input list="fd-cities" value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="Madrid, Barcelona…" />
-          <datalist id="fd-cities">
-            {data.offers.cities.map(([c]) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-          {hint('city')}
-        </label>
-        <label className="field">
-          <span>Inglés</span>
-          <select value={form.english ?? ''} onChange={(e) => set('english', e.target.value === '' ? null : (Number(e.target.value) as EnglishLevel))}>
-            <option value="">Sin indicar</option>
-            {ENGLISH_LABELS.map((l, i) => (
-              <option key={l} value={i}>
-                {l}
-              </option>
-            ))}
-          </select>
-          {hint('english')}
-        </label>
-        <label className="field">
-          <span>Modalidad que tienes</span>
-          <select value={form.modality ?? ''} onChange={(e) => set('modality', (e.target.value || null) as Modality | null)}>
-            <option value="">Sin indicar</option>
-            {(Object.keys(MODALITY_LABELS) as Modality[]).map((m) => (
-              <option key={m} value={m}>
-                {MODALITY_LABELS[m]}
-              </option>
-            ))}
-          </select>
-          {hint('modality')}
-        </label>
-      </div>
-      <details className="stack-picker">
-        <summary className="field-title">
-          <span>
-            Tu stack: <b>{form.stack.length ? form.stack.join(', ') : 'ninguna tecnología'}</b>
+      <details className="profile-details" open={!form.role}>
+        <summary className="profile-bar">
+          <span className="profile-bar-label">
+            <Icon name="user-round" size={16} /> Tu perfil
           </span>
-          {hint('stack')}
-          <span className="summary-action">Cambiar</span>
+          <span className="profile-chips">
+            {profileSummary(form).map((c) => (
+              <span key={c.text} className={`profile-chip ${c.missing ? 'missing' : ''}`}>
+                {c.text}
+              </span>
+            ))}
+          </span>
+          <span className="summary-action">Ajustar</span>
         </summary>
-        {stackGroups(data).map(([group, names]) => (
-          <div key={group} className="stack-group">
-            <span className="stack-group-name">{group}</span>
-            <div className="chip-row">
-              {names.map((n) => (
-                <button type="button" key={n} className="chip-toggle" aria-pressed={form.stack.includes(n)} onClick={() => toggle(n)}>
-                  {n}
-                </button>
+        <p className="muted small">
+          Relleno lo que he podido deducir de tu web y tu GitHub. Si algo no cuadra, cámbialo: la lectura se recalcula al momento y nada de esto
+          se envía a ningún sitio.
+        </p>
+        <div className="form-grid">
+          <label className="field">
+            <span>Rol</span>
+            <select value={form.role ?? ''} onChange={(e) => set('role', e.target.value || null)}>
+              <option value="">Elige tu rol</option>
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
               ))}
+            </select>
+            {hint('role')}
+          </label>
+          <label className="field">
+            <span>Experiencia</span>
+            <select value={form.exp ?? ''} onChange={(e) => set('exp', (e.target.value || null) as ExpBucket | null)}>
+              <option value="">Elige tu experiencia</option>
+              {EXP_BUCKETS.map((b) => (
+                <option key={b} value={b}>
+                  {EXP_LABELS[b]}
+                </option>
+              ))}
+            </select>
+            {hint('exp')}
+          </label>
+          <label className="field">
+            <span>Ciudad</span>
+            <input list="fd-cities" value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="Madrid, Barcelona…" />
+            <datalist id="fd-cities">
+              {data.offers.cities.map(([c]) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            {hint('city')}
+          </label>
+          <label className="field">
+            <span>Inglés</span>
+            <select value={form.english ?? ''} onChange={(e) => set('english', e.target.value === '' ? null : (Number(e.target.value) as EnglishLevel))}>
+              <option value="">Sin indicar</option>
+              {ENGLISH_LABELS.map((l, i) => (
+                <option key={l} value={i}>
+                  {l}
+                </option>
+              ))}
+            </select>
+            {hint('english')}
+          </label>
+          <label className="field">
+            <span>Modalidad que tienes</span>
+            <select value={form.modality ?? ''} onChange={(e) => set('modality', (e.target.value || null) as Modality | null)}>
+              <option value="">Sin indicar</option>
+              {(Object.keys(MODALITY_LABELS) as Modality[]).map((m) => (
+                <option key={m} value={m}>
+                  {MODALITY_LABELS[m]}
+                </option>
+              ))}
+            </select>
+            {hint('modality')}
+          </label>
+        </div>
+        <div className="stack-picker">
+          <span className="field-title">
+            Tu stack {hint('stack')}
+          </span>
+          {stackGroups(data).map(([group, names]) => (
+            <div key={group} className="stack-group">
+              <span className="stack-group-name">{group}</span>
+              <div className="chip-row">
+                {names.map((n) => (
+                  <button type="button" key={n} className="chip-toggle" aria-pressed={form.stack.includes(n)} onClick={() => toggle(n)}>
+                    {n}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </details>
     </section>
   );
@@ -188,136 +223,298 @@ function PairBars({ talent, offers }: { talent: number | null; offers: number | 
   );
 }
 
-function Factor({ title, you, children, tag }: { title: string; you: string; children: React.ReactNode; tag?: React.ReactNode }) {
+// Barra divergente de la tensión (ofertas / talento) en escala logarítmica:
+// a la derecha, más ofertas que gente; a la izquierda, más gente que ofertas.
+function TensionBar({ t, verdict }: { t: number | null; verdict: TensionVerdict | null }) {
+  if (t == null) return <span className="tension-track" />;
+  const x = Math.max(-3, Math.min(3, Math.log2(t))) / 3; // -1…1
+  const w = Math.abs(x) * 50;
   return (
-    <div className="factor">
-      <div className="factor-head">
-        <div>
-          <span className="factor-title">{title}</span>
-          <span className="factor-you">{you}</span>
-        </div>
-        {tag}
-      </div>
-      <div className="factor-body">{children}</div>
-    </div>
+    <span className="tension-track" aria-hidden="true">
+      <span className={`tension-fill ${verdict ?? ''}`} style={x >= 0 ? { left: '50%', width: `${w}%` } : { left: `${50 - w}%`, width: `${w}%` }} />
+    </span>
   );
 }
 
-export function MarketReadingView({ reading, form }: { reading: MarketReading; form: MarketForm }) {
-  const r = reading;
-  const english = r.english;
-  const mod = r.modality;
+function Section({ icon, title, intro, children }: { icon: IconName; title: string; intro?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="detail-section-card">
       <h3>
-        <Icon name="trending-up" /> Tu lugar en el mercado
+        <Icon name={icon} /> {title}
       </h3>
-      <div className="legend" aria-hidden="true">
-        <span>
-          <i className="sw talent" /> Talento: % de la comunidad Manfred
-        </span>
-        <span>
-          <i className="sw offers" /> Ofertas: % de las ofertas tech (12 meses)
-        </span>
-      </div>
+      {intro && <p className="small muted">{intro}</p>}
+      {children}
+    </section>
+  );
+}
 
-      <Factor title="Tu rol" you={r.role.name} tag={<VerdictTag verdict={r.role.verdict} ratio={r.role.tension} />}>
-        {r.role.offerRole ? (
-          <>
-            <PairBars talent={r.role.talentPct} offers={r.role.offersPct} />
-            {r.role.offerMedian != null && (
-              <p>
-                Mediana de las ofertas con salario para {r.role.offerRole}: <b className="num">{fmtEur(r.role.offerMedian)}</b> (2026, todos los
-                niveles).
-              </p>
-            )}
-          </>
-        ) : (
-          <p>Las ofertas no separan este rol: no hay tensión que calcular, y no me la invento.</p>
-        )}
-      </Factor>
+function stackSplit(reading: MarketReading) {
+  const mine = reading.stack;
+  const withData = mine.filter((t) => t.verdict);
+  return {
+    hot: withData.filter((t) => t.verdict === 'tension').sort((a, b) => b.tension! - a.tension!),
+    crowded: withData.filter((t) => t.verdict === 'saturado').sort((a, b) => a.tension! - b.tension!),
+    noData: mine.filter((t) => !t.verdict),
+  };
+}
 
-      <Factor title="Tu experiencia" you={EXP_LABELS[r.experience.bucket]}>
-        <PairBars talent={r.experience.talentPct} offers={r.experience.offersPct} />
-        <p>
-          De las ofertas que piden años, el <b className="num">{fmtPct(r.experience.offersPct)}</b> pide tu tramo. Equivale a nivel «
-          {r.experience.levelName}», con mediana ofertada de <b className="num">{fmtEur(r.experience.levelMedian)}</b>.
-        </p>
-      </Factor>
-
-      <Factor title="Tu inglés" you={english.level != null ? ENGLISH_LABELS[english.level] : 'Sin indicar'}>
-        <p>
-          El <b className="num">{fmtPct(english.writtenInEnglishPct)}</b> de las ofertas está escrita en inglés y otro{' '}
-          <b className="num">{fmtPct(english.asksEnglishPct)}</b> lo pide; solo el <b className="num">{fmtPct(english.noEnglishPct)}</b> no lo
-          menciona. Medianas: <b className="num">{fmtEur(english.medians[1])}</b> si piden inglés, <b className="num">{fmtEur(english.medians[2])}</b> si
-          no.
-        </p>
-        {r.salary.englishAsk != null && (
+// Lo primero que se ve: tres conclusiones con su cifra, sin tener que leer nada más.
+function MarketSummary({ reading, form, onExp }: { reading: MarketReading; form: MarketForm; onExp: (b: ExpBucket) => void }) {
+  const r = reading.role;
+  const s = stackSplit(reading);
+  return (
+    <>
+      {!form.exp && (
+        <div className="ask-card">
           <p>
-            Con tu nivel y tu experiencia, el talento pide de mediana <b className="num">{fmtEur(r.salary.englishAsk)}</b>.
+            <b>Falta un dato: ¿cuántos años llevas?</b> Tu web no lo dice. Con él sale tu nivel, lo que cobra y pide tu casilla y si estás por
+            encima o por debajo.
           </p>
-        )}
-      </Factor>
-
-      <Factor title="Modalidad" you={mod.yours ? MODALITY_LABELS[mod.yours] : 'Sin indicar'}>
-        <div className="mod-grid">
-          {(['remote', 'hybrid', 'onsite'] as Modality[]).map((m) => (
-            <div key={m} className={`mod-cell ${mod.yours === m ? 'yours' : ''}`}>
-              <span className="mod-name">{MODALITY_LABELS[m]}</span>
-              <span className="num">
-                {fmtPct(mod.talentPrefPct[m])} lo prefiere · {fmtPct(mod.offersPct[m], 0)} lo ofrece
-              </span>
-              <span className="num muted">mediana {fmtEur(mod.offersMedian[m])}</span>
-            </div>
-          ))}
+          <ExpPicker value={form.exp} onPick={onExp} />
         </div>
-      </Factor>
-
-      <Factor title="Tu ciudad" you={form.city || 'Sin indicar'}>
-        {r.city ? (
-          <p>
-            En {r.city.name} se publicaron <b className="num">{r.city.offers.toLocaleString('es-ES')}</b> ofertas tech en los últimos 12 meses
-            {r.city.median != null ? (
-              <>
-                , con mediana de <b className="num">{fmtEur(r.city.median)}</b>.
-              </>
-            ) : (
-              '; el informe no da mediana para tan pocas ofertas con salario.'
-            )}
-          </p>
-        ) : (
-          <p>{form.city ? 'El informe no separa esta ciudad.' : 'Indica tu ciudad para ver cuántas ofertas hay.'} El 67 % de las ofertas permite remoto o híbrido.</p>
-        )}
-      </Factor>
-
-      <Factor title="Tu stack" you={`${form.stack.length} tecnología${form.stack.length === 1 ? '' : 's'}`}>
-        {r.stack.length ? (
-          <ul className="stack-list">
-            {r.stack.map((t) => (
-              <li key={t.name}>
-                <div className="factor-head">
-                  <span className="factor-you">{t.name}</span>
-                  <VerdictTag verdict={t.verdict} ratio={t.tension} />
-                </div>
-                <PairBars talent={t.talentPct} offers={t.offersPct} />
-                {t.soPct != null && (
-                  <p className="small">
-                    En Stack Overflow, la usa el <b className="num">{fmtPct(t.soPct)}</b> de quien responde desde España.
-                  </p>
-                )}
-                {t.trendPts != null && (
-                  <p className="small">
-                    {t.trendPts >= 0 ? 'Gana' : 'Pierde'} <b className="num">{Math.abs(t.trendPts).toLocaleString('es-ES')}</b> puntos en las
-                    ofertas en un año.
-                  </p>
-                )}
+      )}
+      <div className="stat-tiles">
+        <div className="tile">
+          <span className="tile-label">Tu rol</span>
+          <span className="tile-value">{r ? (r.tension != null ? fmtX(r.tension) : '—') : '—'}</span>
+          <span className="tile-foot">
+            {r ? (r.verdict ? `${VERDICT[r.verdict].label.toLowerCase()} · ${r.name}` : `${r.name}: las ofertas no lo separan`) : 'elige tu rol'}
+          </span>
+        </div>
+        <div className="tile">
+          <span className="tile-label">Tu stack</span>
+          <span className="tile-value">
+            {s.hot.length} <span className="tile-of">de {reading.stack.length}</span>
+          </span>
+          <span className="tile-foot">
+            {reading.stack.length
+              ? `con más ofertas que gente${s.hot[0] ? ` (sobre todo ${s.hot.slice(0, 2).map((t) => t.name).join(' y ')})` : ''}`
+              : 'elige tus tecnologías'}
+          </span>
+        </div>
+        <div className="tile">
+          <span className="tile-label">{reading.city ? reading.city.name : 'Tu ciudad'}</span>
+          <span className="tile-value">{reading.city ? reading.city.offers.toLocaleString('es-ES') : '—'}</span>
+          <span className="tile-foot">
+            {reading.city
+              ? `ofertas en 12 meses${reading.city.median != null ? ` · mediana ${fmtEur(reading.city.median)}` : ''}`
+              : form.city
+                ? 'el informe no separa esta ciudad'
+                : 'indica tu ciudad'}
+          </span>
+        </div>
+      </div>
+      {reading.suggestions.length > 0 && (
+        <section className="detail-section-card">
+          <h3>
+            <Icon name="star" /> Lo que más te movería
+          </h3>
+          <ol className="advice-list">
+            {reading.suggestions.map((s) => (
+              <li key={s.id}>
+                <b>{s.title}.</b> {s.detail}
               </li>
             ))}
+          </ol>
+        </section>
+      )}
+    </>
+  );
+}
+
+function RolesSection({ data, role }: { data: MarketData; role: string | null }) {
+  const rows = rolesBoard(data);
+  return (
+    <Section
+      icon="briefcase"
+      title="Qué roles se buscan"
+      intro="Ofertas frente a talento de cada rol. A la derecha, más ofertas que gente para cubrirlas; a la izquierda, más gente que ofertas. Y la mediana que se ofrece."
+    >
+      <ul className="board" aria-label="Tensión por rol">
+        {rows.map((r) => (
+          <li key={r.role} className={r.role === role ? 'yours' : ''}>
+            <span className="board-name">
+              {r.role}
+              {r.role === role && <em className="you-tag">tú</em>}
+            </span>
+            <TensionBar t={r.tension} verdict={r.verdict} />
+            <span className="board-value num">{fmtX(r.tension)}</span>
+            <span className="board-extra num muted">{r.offerMedian != null ? fmtEur(r.offerMedian) : ''}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="small muted">Tensión = % de ofertas ÷ % de talento. 1,0× es equilibrio.</p>
+    </Section>
+  );
+}
+
+function TechRow({ t, mine }: { t: TechReading; mine: boolean }) {
+  return (
+    <li className={mine ? 'yours' : ''}>
+      <span className="board-name">
+        {t.name}
+        {mine && <em className="you-tag">tú</em>}
+      </span>
+      <TensionBar t={t.tension} verdict={t.verdict} />
+      <span className="board-value num">{fmtX(t.tension)}</span>
+      <span className="board-extra num muted">
+        {t.offersPct == null ? 'las ofertas no la separan' : `${fmtPct(t.offersPct, 0)} ofertas`}
+        {t.offersPct != null && t.talentPct == null && ' · sin dato de talento'}
+        {t.trendPts != null && ` · ${t.trendPts >= 0 ? '+' : '−'}${Math.abs(t.trendPts).toLocaleString('es-ES')} pt`}
+      </span>
+    </li>
+  );
+}
+
+function StackSection({ data, reading }: { data: MarketData; reading: MarketReading }) {
+  const mine = new Set(reading.stack.map((t) => t.name));
+  const yours = [...reading.stack].sort((a, b) => (b.tension ?? -1) - (a.tension ?? -1));
+  const missing = techCatalog(data)
+    .filter((t) => !mine.has(t.name) && t.verdict === 'tension')
+    .sort((a, b) => (b.offersPct ?? 0) - (a.offersPct ?? 0))
+    .slice(0, 6);
+  return (
+    <Section
+      icon="trending-up"
+      title="Tu stack frente a lo que se pide"
+      intro="Para cada tecnología: tensión (ofertas ÷ talento), % de ofertas que la piden y puntos ganados o perdidos en un año."
+    >
+      {yours.length ? (
+        <ul className="board" aria-label="Tus tecnologías">
+          {yours.map((t) => (
+            <TechRow key={t.name} t={t} mine />
+          ))}
+        </ul>
+      ) : (
+        <p className="note">
+          <Icon name="info" size={14} /> No he deducido tecnologías: añádelas en «Tu perfil».
+        </p>
+      )}
+      {missing.length > 0 && (
+        <>
+          <h4 className="board-subtitle">Se piden más de lo que hay y no las tienes</h4>
+          <ul className="board" aria-label="Tecnologías con tensión que no tienes">
+            {missing.map((t) => (
+              <TechRow key={t.name} t={t} mine={false} />
+            ))}
           </ul>
-        ) : (
-          <p>Elige tus tecnologías arriba para medirlas.</p>
-        )}
-      </Factor>
-    </section>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function TrendsSection({ data, stack }: { data: MarketData; stack: string[] }) {
+  const mine = new Set(stack.map(canonicalTech));
+  const rows = [...data.offers.skills].sort((a, b) => b[2] - a[2]).slice(0, 8);
+  const max = Math.max(...rows.map((r) => r[2]), 1);
+  return (
+    <Section icon="trending-up" title="Lo que más crece en las ofertas" intro="Puntos de % de ofertas ganados en un año.">
+      <ul className="band-chart" aria-label="Habilidades que más crecen en las ofertas">
+        {rows.map(([n, , trend]) => (
+          <li key={n} className={mine.has(canonicalTech(n)) ? 'top' : ''}>
+            <span className="band-name">{canonicalTech(n)}</span>
+            <span className="band-track">
+              <span className="band-fill" style={{ width: `${(trend / max) * 100}%` }} />
+            </span>
+            <span className="band-value num">+{trend.toLocaleString('es-ES')}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="small muted">En negrita, las que ya tienes. Cifra a la derecha: puntos ganados; hoy la piden {rows.map(([n, o]) => `${canonicalTech(n)} ${fmtPct(o, 0)}`).slice(0, 3).join(', ')}…</p>
+    </Section>
+  );
+}
+
+function CitiesSection({ data, city }: { data: MarketData; city: string | null }) {
+  const rows = data.offers.cities.slice(0, 10);
+  const max = rows[0]?.[1] ?? 1;
+  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  return (
+    <Section icon="map-pin" title="Dónde están las ofertas" intro="Ofertas tech de los últimos 12 meses por ciudad y su mediana ofertada.">
+      <ul className="band-chart wide" aria-label="Ofertas por ciudad">
+        {rows.map(([c, n, med]) => (
+          <li key={c} className={city && norm(c) === norm(city) ? 'top' : ''}>
+            <span className="band-name">{c}</span>
+            <span className="band-track">
+              <span className="band-fill" style={{ width: `${(n / max) * 100}%` }} />
+            </span>
+            <span className="band-value num">
+              {n.toLocaleString('es-ES')} <span className="muted">· {fmtEur(med)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="small muted">El 67 % de las ofertas permite remoto o híbrido: la ciudad pesa menos de lo que parece.</p>
+    </Section>
+  );
+}
+
+function WorkSection({ reading }: { reading: MarketReading }) {
+  const english = reading.english;
+  const mod = reading.modality;
+  return (
+    <Section icon="languages" title="Inglés y modalidad">
+      <p className="small">
+        El <b className="num">{fmtPct(english.writtenInEnglishPct)}</b> de las ofertas está escrita en inglés y otro{' '}
+        <b className="num">{fmtPct(english.asksEnglishPct)}</b> lo pide; solo el <b className="num">{fmtPct(english.noEnglishPct)}</b> no lo menciona.
+        Medianas: <b className="num">{fmtEur(english.medians[1])}</b> si piden inglés, <b className="num">{fmtEur(english.medians[2])}</b> si no.
+        {english.level != null && <> Tu nivel: {ENGLISH_LABELS[english.level]}.</>}
+      </p>
+      {reading.salary?.englishAsk != null && (
+        <p className="small">
+          Con tu nivel y tu experiencia, el talento pide de mediana <b className="num">{fmtEur(reading.salary.englishAsk)}</b>.
+        </p>
+      )}
+      <div className="mod-grid">
+        {(['remote', 'hybrid', 'onsite'] as Modality[]).map((m) => (
+          <div key={m} className={`mod-cell ${mod.yours === m ? 'yours' : ''}`}>
+            <span className="mod-name">{MODALITY_LABELS[m]}</span>
+            <span className="num">
+              {fmtPct(mod.talentPrefPct[m])} lo prefiere · {fmtPct(mod.offersPct[m], 0)} lo ofrece
+            </span>
+            <span className="num muted">mediana {fmtEur(mod.offersMedian[m])}</span>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function ExperienceSection({ reading }: { reading: MarketReading }) {
+  const e = reading.experience;
+  if (!e) return null;
+  return (
+    <Section icon="user-round" title={`Tu experiencia: ${EXP_LABELS[e.bucket].toLowerCase()}`}>
+      <PairBars talent={e.talentPct} offers={e.offersPct} />
+      <p className="small">
+        De las ofertas que piden años, el <b className="num">{fmtPct(e.offersPct)}</b> pide tu tramo. Equivale a nivel «{e.levelName}», con mediana
+        ofertada de <b className="num">{fmtEur(e.levelMedian)}</b>.
+      </p>
+    </Section>
+  );
+}
+
+export function MarketReadingView({
+  data,
+  reading,
+  form,
+  onExp,
+}: {
+  data: MarketData;
+  reading: MarketReading;
+  form: MarketForm;
+  onExp: (b: ExpBucket) => void;
+}) {
+  return (
+    <>
+      <MarketSummary reading={reading} form={form} onExp={onExp} />
+      <RolesSection data={data} role={form.role} />
+      <StackSection data={data} reading={reading} />
+      <ExperienceSection reading={reading} />
+      <TrendsSection data={data} stack={form.stack} />
+      <CitiesSection data={data} city={form.city || null} />
+      <WorkSection reading={reading} />
+    </>
   );
 }

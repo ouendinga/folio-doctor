@@ -7,6 +7,9 @@ import {
   groupedMedian,
   percentileOf,
   readMarket,
+  roleLadder,
+  roleOfferTrend,
+  rolesBoard,
   roles,
   tension,
   tensionVerdict,
@@ -83,12 +86,12 @@ test('lectura de un backend con 10+ años en Madrid', () => {
     stack: ['Java', 'Kubernetes', 'NodeJS'],
     salary: 50000,
   });
-  assert.equal(r.role.offerRole, 'Backend');
-  assert.equal(r.role.offerMedian, 37500); // "La mediana ofertada para backend es de 37.500 €"
-  assert.equal(r.experience.levelMedian, 55000);
-  assert.deepEqual(r.salary.earn, [38000, 45000, 54000, 65000, 80000]);
+  assert.equal(r.role!.offerRole, 'Backend');
+  assert.equal(r.role!.offerMedian, 37500); // "La mediana ofertada para backend es de 37.500 €"
+  assert.equal(r.experience!.levelMedian, 55000);
+  assert.deepEqual(r.salary!.earn, [38000, 45000, 54000, 65000, 80000]);
   // 50.000 entre P25 (45.000) y P50 (54.000): 25 + 25 × 5.000 / 9.000 ≈ 39
-  assert.equal(r.salary.yours!.percentile!.p, 39);
+  assert.equal(r.salary!.yours!.percentile!.p, 39);
   assert.equal(r.city!.name, 'Madrid');
   assert.equal(r.english.medians[2], 33000);
   // Node.js llega como "NodeJS" desde el informe: se normaliza
@@ -100,14 +103,14 @@ test('lectura de un backend con 10+ años en Madrid', () => {
 
 test('los roles sin pareja en las ofertas no reciben tensión inventada', () => {
   const r = readMarket(data, { role: 'Scrum Master & Agile Coach', exp: '5-10', city: null, english: null, modality: null, stack: [], salary: null });
-  assert.equal(r.role.tension, null);
-  assert.equal(r.role.verdict, null);
-  assert.equal(r.salary.yours, null);
+  assert.equal(r.role!.tension, null);
+  assert.equal(r.role!.verdict, null);
+  assert.equal(r.salary!.yours, null);
 });
 
 test('frontend: rol saturado y se dice con su cifra', () => {
   const r = readMarket(data, { role: 'Frontend Developer', exp: '2-5', city: null, english: 3, modality: null, stack: ['React'], salary: null });
-  assert.equal(r.role.verdict, 'saturado');
+  assert.equal(r.role!.verdict, 'saturado');
   const s = r.suggestions.find((x) => x.id === 'role-saturated');
   assert.ok(s);
   assert.match(s!.detail, /14,7 %/);
@@ -115,7 +118,7 @@ test('frontend: rol saturado y se dice con su cifra', () => {
 
 test('la mediana que pide un backend con 10+ años cuadra con el texto del informe (57.700 €)', () => {
   const r = readMarket(data, { role: 'Backend Developer', exp: '>10', city: null, english: null, modality: null, stack: [], salary: null });
-  assert.deepEqual(r.salary.askMedian, { value: 57700, openTop: false });
+  assert.deepEqual(r.salary!.askMedian, { value: 57700, openTop: false });
 });
 
 import { secondOpinion, type SoData } from '../src/lib/market.ts';
@@ -159,4 +162,40 @@ test('referencia oficial: INE 2022 (CC BY 4.0) y Eurostat, con sus cifras', () =
   assert.equal(r.europe.of, 34);
   assert.equal(r.ine.yours, null);
   assert.equal(readOfficial(off, 41846).ine.yours!.p, 50);
+});
+
+// Sin rol ni experiencia la lectura no se vacía: enseña lo que no depende de ellos.
+test('lectura sin experiencia: rol, stack y ciudad sí; casilla de salario no', () => {
+  const r = readMarket(data, { role: 'Backend Developer', exp: null, city: 'Barcelona', english: null, modality: null, stack: ['Python', 'PHP'], salary: 40000 });
+  assert.equal(r.role!.tension, tension(22, 22.96));
+  assert.equal(r.experience, null);
+  assert.equal(r.salary, null);
+  assert.equal(r.secondOpinion, null);
+  assert.equal(r.city!.offers, 18762);
+  assert.deepEqual(r.stack.map((t) => t.name).sort(), ['PHP', 'Python']);
+  const sinRol = readMarket(data, { role: null, exp: null, city: null, english: null, modality: null, stack: [], salary: null });
+  assert.equal(sinRol.role, null);
+  assert.ok(sinRol.suggestions.every((s) => s.id !== 'salary-low'));
+});
+
+test('panorama de roles: cruza con las ofertas, ordenado por tensión y sin roles sin pareja', () => {
+  const rows = rolesBoard(data);
+  assert.ok(rows.length >= 15);
+  assert.ok(!rows.some((r) => r.role === 'Scrum Master & Agile Coach')); // sin pareja en las ofertas
+  for (let i = 1; i < rows.length; i++) assert.ok((rows[i - 1].tension ?? -1) >= (rows[i].tension ?? -1));
+  const backend = rows.find((r) => r.role === 'Backend Developer')!;
+  assert.equal(backend.offersPct, 22);
+  assert.equal(backend.offerMedian, 37500); // 2026 en la serie de TheirStack
+});
+
+test('escalera del rol: los cuatro tramos con lo que cobra, pide y se ofrece', () => {
+  const steps = roleLadder(data, 'Backend Developer');
+  assert.deepEqual(steps.map((s) => s.bucket), ['<2', '2-5', '5-10', '>10']);
+  assert.deepEqual(steps[2].earn, [32000, 38000, 45000, 55000, 65000]);
+  assert.equal(steps[2].levelName, 'Senior');
+  assert.ok(steps.every((s) => s.askMedian.value == null || s.askMedian.value > 0));
+  const trend = roleOfferTrend(data, 'Backend Developer')!;
+  assert.equal(trend.offerRole, 'Backend');
+  assert.deepEqual(trend.medians, [39000, 35000, 36500, 37500]);
+  assert.equal(roleOfferTrend(data, 'Scrum Master & Agile Coach'), null);
 });

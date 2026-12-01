@@ -1,5 +1,38 @@
 # Bitácora
 
+## 2026-12-01 · Mercado y Salario sin esperas, y el modelo que nadie vio caer (rama `mercado-sin-esperas`)
+
+**Qué vio Álvaro.** Mercado era un formulario; Salario y la tensión del rol en la
+Ficha salían vacíos; la web, sin cifras. «Muy lejos de lo completo que tiene Manfred».
+
+**Qué se midió** (10 portfolios reales en producción: el suyo, midu.dev,
+brittanychiang.com, carlosazaustre.es, joshwcomeau.com, cinco júniors de GitHub):
+- Lighthouse sin medir en 10/10: PageSpeed da 429 sin clave.
+- Años de experiencia deducidos en 0/10. Todo esperaba a la experiencia, así que
+  Mercado, Salario y la Ficha se quedaban en blanco para todo el mundo.
+- **Causa raíz: OpenRouter respondía 404**: `google/gemini-2.5-flash` ya no
+  existe. Sin modelo, ni receta ni lectura del perfil; todo «por reglas», sin
+  error visible. En los registros, una línea por análisis que nadie miraba.
+
+**Qué se hizo.**
+- Modelo en `src/lib/llm.ts` (`google/gemini-3.5-flash-lite`, mismo precio) y
+  `scripts/comprobar-modelo.mjs` en la CI y cada lunes (workflow «Modelo de IA»).
+- Años por reglas: «más de 15 años de experiencia», «10+ years of experience» o
+  fechas de la sección de experiencia que llegan a hoy, sin contar la formación
+  ni las citas de testimonios (midu.dev cita a un alumno con «25 años»). Y la
+  validación del modelo exige el número suelto: el «0» de «2015» ya no vale.
+- `readMarket` sin rol ni experiencia. Mercado abre con conclusiones (tu rol,
+  tu stack, tu ciudad, lo que más te movería), luego todos los roles por
+  tensión, tu stack contra lo que se pide, lo que crece y las ciudades; el
+  formulario queda plegado en una línea. Salario enseña tu rol en los cuatro
+  tramos (cobra, pide, se ofrece) y su evolución 2023-2026 y por tamaño de
+  empresa. La experiencia se pide en un toque.
+- `~/projects/bin/clave-foliodoctor` para la clave de PageSpeed.
+
+**Resultado en local** con el modelo nuevo: años en 5 de 10 (los otros 5 no lo
+dicen en su web), ciudad en 8 de 10 (antes 3), inglés y modalidad donde la web
+lo dice. Unidad 49/49, e2e 4/4, sin desborde a 390 px.
+
 ## 2026-12-01 · Producción al VPS con Coolify
 
 **Qué.** Álvaro: «sí, súbelo y llévalo al VPS con Coolify». La rama

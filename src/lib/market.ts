@@ -230,9 +230,11 @@ const norm = (s: string) =>
     .toLowerCase()
     .trim();
 
+// Rol y experiencia pueden faltar: la lectura enseña lo que no depende de ellos
+// en vez de esperar a que la persona los elija.
 export interface MarketProfile {
-  role: string;
-  exp: ExpBucket;
+  role: string | null;
+  exp: ExpBucket | null;
   city: string | null;
   english: EnglishLevel | null;
   modality: Modality | null;
@@ -265,14 +267,14 @@ export interface MarketReading {
     tension: number | null;
     verdict: TensionVerdict | null;
     offerMedian: number | null; // mediana ofertada del rol (2026)
-  };
+  } | null;
   experience: {
     bucket: ExpBucket;
     talentPct: number;
     offersPct: number; // % de ofertas que piden ese tramo (entre las que dicen años)
     levelName: string;
     levelMedian: number;
-  };
+  } | null;
   salary: {
     bands: string[];
     askPcts: number[]; // % del talento de tu casilla que pide cada franja
@@ -282,7 +284,7 @@ export interface MarketReading {
     earn: number[] | null; // P10…P90 de lo que cobra hoy tu casilla
     englishAsk: number | null; // mediana que pide tu tramo con tu nivel de inglés
     yours: { value: number; percentile: { p: number; outside: 'below' | 'above' | null } | null } | null;
-  };
+  } | null; // solo con rol y experiencia: es «tu casilla»
   city: { name: string; offers: number; median: number | null } | null;
   english: { level: EnglishLevel | null; writtenInEnglishPct: number; asksEnglishPct: number; noEnglishPct: number; medians: [number, number, number] };
   modality: { yours: Modality | null; talentPrefPct: Record<Modality, number>; offersPct: Record<Modality, number>; offersMedian: Record<Modality, number> };
@@ -329,25 +331,34 @@ export function readMarket(data: MarketData, profile: MarketProfile, extra: { so
   const exp = profile.exp;
 
   // Rol
-  const offerRole = TALENT_TO_OFFER_ROLE[role] ?? null;
+  const offerRole = role ? (TALENT_TO_OFFER_ROLE[role] ?? null) : null;
   const roleRow = offerRole ? cross.roles.find((r) => r[0] === offerRole) : undefined;
   const roleTension = roleRow ? tension(roleRow[2], roleRow[1]) : null;
   const salaryRow = offerRole ? offers.salaryYears.rows.find((r) => r[0] === offerRole) : undefined;
 
   // Experiencia
-  const li = LEVEL_FOR_BUCKET[exp];
-  const level = offers.level[li];
+  const li = exp ? LEVEL_FOR_BUCKET[exp] : null;
+  const level = li != null ? offers.level[li] : null;
 
-  // Salario
-  const askPcts = talent.salary[exp]?.[role] ?? [];
-  const edges = bandEdges(talent.salaryBands);
-  const mostCommonBand = askPcts.length ? askPcts.indexOf(Math.max(...askPcts)) : -1;
-  const earn = talent.cobra[exp]?.[role] ?? null;
-  const englishAsk = profile.english == null ? null : talent.english[li]?.[1]?.[profile.english] ?? null;
-  const yours =
-    profile.salary && profile.salary > 0
-      ? { value: profile.salary, percentile: earn ? percentileOf(profile.salary, earn) : null }
-      : null;
+  // Salario: tu casilla es rol + experiencia; sin las dos no hay casilla.
+  let salary: MarketReading['salary'] = null;
+  if (role && exp && li != null) {
+    const askPcts = talent.salary[exp]?.[role] ?? [];
+    const earn = talent.cobra[exp]?.[role] ?? null;
+    salary = {
+      bands: talent.salaryBands,
+      askPcts,
+      mostCommonBand: askPcts.length ? askPcts.indexOf(Math.max(...askPcts)) : -1,
+      askMedian: groupedMedian(askPcts, bandEdges(talent.salaryBands)),
+      askOver50kPct: Math.round(askPcts.slice(3).reduce((a, b) => a + b, 0) * 10) / 10,
+      earn,
+      englishAsk: profile.english == null ? null : (talent.english[li]?.[1]?.[profile.english] ?? null),
+      yours:
+        profile.salary && profile.salary > 0
+          ? { value: profile.salary, percentile: earn ? percentileOf(profile.salary, earn) : null }
+          : null,
+    };
+  }
 
   // Ciudad
   let city: MarketReading['city'] = null;
@@ -378,7 +389,7 @@ export function readMarket(data: MarketData, profile: MarketProfile, extra: { so
   }));
 
   const reading: MarketReading = {
-    role: {
+    role: !role ? null : {
       name: role,
       offerRole,
       talentPct: roleRow?.[1] ?? null,
@@ -387,23 +398,11 @@ export function readMarket(data: MarketData, profile: MarketProfile, extra: { so
       verdict: roleTension == null ? null : tensionVerdict(roleTension),
       offerMedian: salaryRow ? salaryRow[1][salaryRow[1].length - 1] : null,
     },
-    experience: {
-      bucket: exp,
-      talentPct: talent.expShare[li][1],
-      offersPct: cross.offerYears[li],
-      levelName: level[0],
-      levelMedian: level[1],
-    },
-    salary: {
-      bands: talent.salaryBands,
-      askPcts,
-      mostCommonBand,
-      askMedian: groupedMedian(askPcts, edges),
-      askOver50kPct: Math.round(askPcts.slice(3).reduce((a, b) => a + b, 0) * 10) / 10,
-      earn,
-      englishAsk,
-      yours,
-    },
+    experience:
+      exp && li != null && level
+        ? { bucket: exp, talentPct: talent.expShare[li][1], offersPct: cross.offerYears[li], levelName: level[0], levelMedian: level[1] }
+        : null,
+    salary,
     city,
     english: {
       level: profile.english,
@@ -421,7 +420,7 @@ export function readMarket(data: MarketData, profile: MarketProfile, extra: { so
     stack,
     tiers,
     suggestions: [],
-    secondOpinion: extra.so ? secondOpinion(extra.so, role, exp) : null,
+    secondOpinion: extra.so && role && exp ? secondOpinion(extra.so, role, exp) : null,
   };
   reading.suggestions = suggestionsFor(data, profile, reading, catalog);
   return reading;
@@ -433,7 +432,7 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
   const mine = new Set(profile.stack.map(canonicalTech));
 
   // 1. Tecnologías de tu área con más ofertas que talento que no tienes.
-  const areas = ROLE_AREAS[profile.role] ?? [];
+  const areas = profile.role ? (ROLE_AREAS[profile.role] ?? []) : [];
   const areaTechs = new Set(areas.flatMap((a) => (data.talent.techByArea[a] ?? []).map(([n]) => canonicalTech(n))));
   const hot = catalog
     .filter((t) => !mine.has(t.name) && t.verdict === 'tension' && areaTechs.has(t.name))
@@ -470,8 +469,8 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
   }
 
   // 4. Salario por debajo de tu casilla.
-  const y = r.salary.yours;
-  if (y?.percentile && y.percentile.p <= 25 && r.salary.earn) {
+  const y = r.salary?.yours;
+  if (y?.percentile && y.percentile.p <= 25 && r.salary?.earn) {
     out.push({
       id: 'salary-low',
       title: 'Revisa tu salario',
@@ -480,7 +479,7 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
   }
 
   // 5. Rol saturado: el camino con más tensión dentro de lo cercano.
-  if (r.role.verdict === 'saturado') {
+  if (r.role?.verdict === 'saturado') {
     out.push({
       id: 'role-saturated',
       title: 'Tu rol tiene más talento que ofertas',
@@ -489,6 +488,73 @@ function suggestionsFor(data: MarketData, profile: MarketProfile, r: MarketReadi
   }
 
   return out;
+}
+
+// ── Panorama: lo que no depende de ti ──
+// Sirve para situarse aunque falten datos del perfil, como el propio informe:
+// todos los roles, la escala de tu rol por experiencia y su evolución.
+
+export interface RoleRow {
+  role: string; // rol del talento (encuesta)
+  offerRole: string;
+  talentPct: number | null;
+  offersPct: number;
+  tension: number | null;
+  verdict: TensionVerdict | null;
+  offerMedian: number | null; // mediana ofertada 2026, si el informe la da
+}
+
+// Roles con pareja en las ofertas, de más a menos tensión (los sin dato, al final).
+export function rolesBoard(data: MarketData): RoleRow[] {
+  const out: RoleRow[] = [];
+  for (const role of roles(data)) {
+    const offerRole = TALENT_TO_OFFER_ROLE[role];
+    const row = offerRole ? data.cross.roles.find((r) => r[0] === offerRole) : undefined;
+    if (!offerRole || !row) continue;
+    const t = tension(row[2], row[1]);
+    const sal = data.offers.salaryYears.rows.find((r) => r[0] === offerRole);
+    out.push({
+      role,
+      offerRole,
+      talentPct: row[1],
+      offersPct: row[2],
+      tension: t,
+      verdict: t == null ? null : tensionVerdict(t),
+      offerMedian: sal ? sal[1][sal[1].length - 1] : null,
+    });
+  }
+  return out.sort((a, b) => (b.tension ?? -1) - (a.tension ?? -1));
+}
+
+export interface LadderStep {
+  bucket: ExpBucket;
+  earn: number[] | null; // P10…P90 de lo que cobra hoy el talento de tu rol en ese tramo
+  askMedian: { value: number | null; openTop: boolean }; // lo que pide para cambiar
+  levelName: string; // nivel equivalente en las ofertas (no separa rol)
+  levelMedian: number;
+}
+
+// Tu rol en los cuatro tramos de experiencia: lo que cobra, lo que pide y lo
+// que se ofrece. No necesita saber tus años: los enseña todos.
+export function roleLadder(data: MarketData, role: string): LadderStep[] {
+  const edges = bandEdges(data.talent.salaryBands);
+  return EXP_BUCKETS.map((b) => {
+    const level = data.offers.level[LEVEL_FOR_BUCKET[b]];
+    return {
+      bucket: b,
+      earn: data.talent.cobra[b]?.[role] ?? null,
+      askMedian: groupedMedian(data.talent.salary[b]?.[role] ?? [], edges),
+      levelName: level[0],
+      levelMedian: level[1],
+    };
+  });
+}
+
+// Mediana ofertada del rol año a año (2026 va marcado con * en el informe: año en curso).
+export function roleOfferTrend(data: MarketData, role: string): { offerRole: string; years: string[]; medians: number[] } | null {
+  const offerRole = TALENT_TO_OFFER_ROLE[role];
+  const row = offerRole ? data.offers.salaryYears.rows.find((r) => r[0] === offerRole) : undefined;
+  return offerRole && row ? { offerRole, years: data.offers.salaryYears.years, medians: row[1] } : null;
 }
 
 // ── Referencia oficial: INE (CC BY 4.0) y Eurostat (reutilización citando) ──

@@ -5,7 +5,9 @@ Lo que Claude no puede hacer solo: claves, paneles y decisiones de producto.
 ## Perfil y mercado (rama `perfil-y-mercado`, 30-11-2026)
 
 - [x] **Dar el sí para subir a producción.** Dado el 30-11; desplegado ese día.
-- [ ] **Clave de PageSpeed** (`PAGESPEED_API_KEY` en `.env.local`; `deploy/desplegar` la sube a Coolify). Sin ella Google
+- [ ] **Clave de PageSpeed: `~/projects/bin/clave-foliodoctor`** (01-12: 10 de 10 portfolios salieron sin cifras de
+  Lighthouse). El script la pide sin eco, la prueba, la guarda en services.md y `.env.local` y despliega.
+  Antes: (`PAGESPEED_API_KEY` en `.env.local`; `deploy/desplegar` la sube a Coolify). Sin ella Google
   responde 429 a menudo (medido el 30-11 en local). Antes eso se tapaba con
   notas inventadas (96/98/95/100); ahora sale «sin medir», que es la verdad,
   pero el informe de la web queda cojo. Se crea gratis en Google Cloud →
