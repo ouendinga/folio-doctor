@@ -3,6 +3,12 @@ import { assertPublicHost, safeGet, UnsafeUrlError } from './safeUrl';
 import type { Page } from 'playwright';
 import { browserSlots } from './browserSlots';
 
+// Playwright cierra sus navegadores al recibir SIGTERM. En el relevo de Coolify
+// eso dejaba sin navegador los análisis que el contenedor viejo aún estaba
+// terminando (medido el 01-12-2026: «sin comprobar» en 3 s). El apagado es de
+// lifecycle.ts; al salir el proceso, Playwright mata igualmente sus hijos.
+const KEEP_ON_SIGNALS = { handleSIGTERM: false, handleSIGINT: false, handleSIGHUP: false } as const;
+
 // Cuánto espera un análisis a que haya navegador libre antes de rendirse.
 const SLOT_WAIT_MS = 90_000;
 
@@ -46,7 +52,7 @@ async function readInBrowser(targetUrl: string): Promise<{ text: string; links: 
   }
   let browser;
   try {
-    browser = await playwright.chromium.launch({ headless: true });
+    browser = await playwright.chromium.launch({ headless: true, ...KEEP_ON_SIGNALS });
     const page = await browser.newPage();
     await blockPrivateRequests(page);
     await page.goto(targetUrl, { waitUntil: 'load', timeout: 20000 });
@@ -117,6 +123,7 @@ async function scrape(targetUrl: string): Promise<ScraperResult> {
   try {
     browser = await chromium.launch({
       headless: true,
+      ...KEEP_ON_SIGNALS,
       env: {
         ...process.env,
         LD_PRELOAD: '',

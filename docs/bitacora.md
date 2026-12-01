@@ -1,5 +1,18 @@
 # Bitácora
 
+## 2026-12-01 · Producción con la versión nueva, y el navegador en el relevo
+
+Desplegado `5d0b105`. Los mismos 10 portfolios en producción: **Lighthouse en
+10/10** (antes 0/10; notas de 50 a 94), años en 5/10 (los otros no lo dicen),
+la IA respondiendo.
+
+El primer análisis tras el despliegue cayó en el contenedor viejo y salió «sin
+navegador» en 3 s. Causa: Playwright cierra sus navegadores al recibir SIGTERM
+(`handleSIGTERM`, por defecto), así que el apagado ordenado esperaba a un
+análisis que ya no tenía navegador. Reproducido en local (SIGTERM a los 4 s de
+un análisis): antes, sin navegador y 0 enlaces; con `handleSIGTERM: false`
+(también SIGINT y SIGHUP), termina con 40 enlaces revisados.
+
 ## 2026-12-01 · Mercado y Salario sin esperas, y el modelo que nadie vio caer (rama `mercado-sin-esperas`)
 
 **Qué vio Álvaro.** Mercado era un formulario; Salario y la tensión del rol en la
