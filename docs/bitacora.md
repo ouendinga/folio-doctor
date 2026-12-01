@@ -1,5 +1,33 @@
 # Bitácora
 
+## 2026-12-01 · Producción al VPS con Coolify
+
+**Qué.** Álvaro: «sí, súbelo y llévalo al VPS con Coolify». La rama
+`flujo-perfil-y-fuentes` pasó a `main` (Vercel la sirvió unas horas) y la web
+se muda al VPS con Chromium dentro.
+
+- `Dockerfile`: Next en modo standalone sobre Debian (Playwright solo trae
+  Chromium para glibc), con el Chromium sin interfaz de la misma versión de
+  Playwright y `curl` para la salud de Coolify. Corre sin root.
+- `src/lib/browserSlots.ts`: dos navegadores a la vez como mucho; el resto
+  espera turno hasta 90 s. Con el contenedor topado a 1 GB, diez análisis a la
+  vez no lo tumban.
+- `/api/health` para Coolify y el vigía.
+- `deploy/desplegar`: imagen → registro local del VPS → aplicación de Coolify.
+  El traslado prueba primero en una dirección de sslip.io con un análisis de
+  verdad (tiene que abrir el navegador) y solo entonces cambia el DNS.
+- Privacidad corregida: decía que el informe se guardaba en el servidor, y
+  desde el 30-11 no se guarda. Ahora nombra a Hetzner como alojamiento y
+  cuenta qué anota el registro técnico (la dirección analizada, no la IP; se
+  rota a 30 MB y se borra al actualizar).
+
+**Por qué.** En Vercel el navegador no arrancaba: enlaces, botones, consola y
+capturas salían «sin comprobar». Y la norma de la casa es el VPS propio.
+
+**Medido en local con la imagen (1 GB de tope):** análisis de alvarosolis.dev
+en 23 s, navegador sí (22 enlaces, 4 botones, capturas), 150 MB tras el
+análisis. PageSpeed sigue dando 429 sin clave.
+
 ## 2026-11-30 · Perfil profesional y mercado (rama `perfil-y-mercado`)
 
 **Qué.** El informe pasa de «tu web» a cinco pasos: Web · Perfil · Mercado ·

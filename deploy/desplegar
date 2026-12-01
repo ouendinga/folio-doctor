@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+# desplegar — pone (o actualiza) FolioDoctor en el VPS, en https://foliodoctor.alvarosolis.dev, con Coolify.
+# Se puede repetir: cada vez sube la versión de `main` que haya en GitHub.
+#
+#   1. Imagen: la compila aquí desde `main` limpio y empujado (Dockerfile del repo, Chromium dentro) y la sube
+#      al registro local del VPS (127.0.0.1:5000/foliodoctor:<commit>), como Tucora y los de Synapse.
+#   2. Coolify: proyecto «folio-doctor», aplicación «foliodoctor» (la crea, o le cambia la etiqueta).
+#   3. Variables: OPENROUTER_API_KEY y, si están, PAGESPEED_API_KEY y GITHUB_TOKEN, sacadas del .env.local del
+#      repo. Van de este portátil a Coolify sin pasar por la pantalla; Coolify no las vuelve a enseñar.
+#   4. Despliega. Coolify hace el relevo: el contenedor nuevo arranca, pasa la salud y solo entonces quita el viejo.
+#
+# El TRASLADO desde Vercel (la primera vez, mientras el DNS apunte a Vercel) va en dos pasos:
+#   a) se publica solo en http://foliodoctor.<IP>.sslip.io y se prueba ahí con un análisis de verdad: tiene que
+#      abrir el navegador (`scraperRan: true`), que es justo lo que en Vercel no funcionaba;
+#   b) solo si pasa: el DNS cambia de Vercel al VPS (registro A, nube gris), se pone el dominio bueno y se espera
+#      a que https://foliodoctor.alvarosolis.dev/api/health dé 200 con certificado válido.
+#   Vercel no se toca: atiende a quien aún tenga el DNS viejo en caché y es la vuelta atrás.
+#
+#   deploy/desplegar                  despliega (o hace el traslado si toca)
+#   deploy/desplegar --volver-a-vercel  pone otra vez el CNAME de Vercel (la vuelta atrás; no borra nada del VPS)
+#
+# Necesita: Docker aquí y `ssh multica`. El túnel a Coolify lo abre el propio script si no lo hay.
+set -euo pipefail
+trap 'echo "  ✗ desplegar se ha parado en la línea $LINENO: $BASH_COMMAND" >&2' ERR
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+SSH=(ssh -o BatchMode=yes -o ClearAllForwardings=yes multica)
+API=http://127.0.0.1:8000/api/v1
+DOMINIO=foliodoctor.alvarosolis.dev
+ZONA=alvarosolis.dev
+IP=167.235.244.168
+SSLIP="foliodoctor.$IP.sslip.io"
+REGISTRO=127.0.0.1:5000/foliodoctor
+VERCEL_CNAME=cname.vercel-dns.com
+SECRETO="$HOME/projects/bin/secreto"
+
+TMP="$(mktemp -d)"; chmod 700 "$TMP"
+TUNEL=""
+limpiar() {
+  find "$TMP" -type f -exec shred -u {} + 2>/dev/null; rm -rf "$TMP"
+  [ -n "$TUNEL" ] && ssh -S "$TUNEL" -O exit multica 2>/dev/null || true
+}
+trap limpiar EXIT
+
+# ── Credenciales: a ficheros 600, nunca a la pantalla ───────────────────────────────────────────
+"$SECRETO" tomar "Servidor multica" 12 "$TMP/coolify" >/dev/null
+grep -q '|' "$TMP/coolify" || { echo "El valor 12 de «Servidor multica» no parece el token de Coolify." >&2; exit 1; }
+printf 'Authorization: Bearer %s\n' "$(tr -d '\n' < "$TMP/coolify")" > "$TMP/auth"
+"$SECRETO" tomar "Cloudflare" 2 "$TMP/cf" >/dev/null
+
+tunel() {
+  curl -s -o /dev/null --max-time 3 "$API/health" && return 0
+  [ -n "$TUNEL" ] && ssh -S "$TUNEL" -O exit multica 2>/dev/null
+  TUNEL="$(mktemp -u /tmp/foliodoctor-tunel.XXXXXX)"
+  ssh -f -N -M -S "$TUNEL" -o ClearAllForwardings=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+    -L 8000:127.0.0.1:8000 multica 2>/dev/null || true
+  for _ in 1 2 3 4 5 6; do curl -s -o /dev/null --max-time 3 "$API/health" && return 0; sleep 1; done
+  echo "No llego a Coolify en el VPS (ni abriendo el túnel)." >&2; exit 1
+}
+api() { curl -s -H @"$TMP/auth" -H "Accept: application/json" -H "Content-Type: application/json" "$@"; }
+
+# DNS en Cloudflare. «estado» dice a dónde apunta; «vps» y «vercel» lo cambian. Sin imprimir el token.
+dns() {
+  python3 - "$TMP/cf" "$1" "$DOMINIO" "$ZONA" "$IP" "$VERCEL_CNAME" <<'PY'
+import json, sys, urllib.request
+tok, accion, nombre, zona, ip, cname = open(sys.argv[1]).read().strip(), *sys.argv[2:]
+def cf(method, path, body=None):
+    req = urllib.request.Request("https://api.cloudflare.com/client/v4" + path, method=method,
+        data=json.dumps(body).encode() if body else None,
+        headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req))
+z = cf("GET", f"/zones?name={zona}")["result"][0]["id"]
+recs = cf("GET", f"/zones/{z}/dns_records?name={nombre}")["result"]
+if accion == "estado":
+    print(" ".join(f"{r['type']}:{r['content']}" for r in recs) or "ninguno"); sys.exit()
+nuevo = ({"type": "A", "content": ip, "comment": "FolioDoctor en el VPS (Coolify), nube gris"} if accion == "vps"
+         else {"type": "CNAME", "content": cname, "comment": "FolioDoctor en Vercel"})
+nuevo.update({"name": nombre, "proxied": False, "ttl": 60})
+if len(recs) == 1:
+    # PUT sobre el mismo registro: cambia de tipo de una vez, sin un hueco en que el nombre no exista.
+    r = cf("PUT", f"/zones/{z}/dns_records/{recs[0]['id']}", nuevo)["result"]
+else:
+    for r in recs: cf("DELETE", f"/zones/{z}/dns_records/{r['id']}")
+    r = cf("POST", f"/zones/{z}/dns_records", nuevo)["result"]
+print(f"DNS: {r['name']} → {r['type']} {r['content']} (nube gris, TTL 60 s)")
+PY
+}
+
+if [[ "${1:-}" == "--volver-a-vercel" ]]; then
+  dns vercel
+  echo "Hecho. Vercel vuelve a atender en cuanto caduque la caché del DNS (60 s). El VPS sigue montado."
+  exit 0
+fi
+
+# ── 1. Imagen ────────────────────────────────────────────────────────────────────────────────────
+cd "$REPO"
+[[ "$(git branch --show-current)" == main ]] || { echo "El repo no está en main." >&2; exit 1; }
+[[ -z "$(git status --porcelain)" ]] || { echo "Hay cambios sin commit: no despliego algo que no está en git." >&2; exit 1; }
+git fetch -q origin
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "main no coincide con origin/main: haz pull/push antes." >&2; exit 1; }
+[[ -f .env.local ]] || { echo "Falta .env.local (de ahí sale OPENROUTER_API_KEY)." >&2; exit 1; }
+T=$(git rev-parse --short HEAD)
+echo "Compilando la imagen $REGISTRO:$T… (unos 3 minutos)"
+docker build -q -t "$REGISTRO:$T" . >/dev/null
+echo "Subiéndola al VPS…"
+docker save "$REGISTRO:$T" | gzip | "${SSH[@]}" 'gunzip | docker load' >/dev/null
+"${SSH[@]}" "docker push -q $REGISTRO:$T" >/dev/null
+echo "Imagen $T en el registro del VPS."
+
+# ── 2. Aplicación en Coolify ─────────────────────────────────────────────────────────────────────
+tunel
+APUNTA=$(dns estado)
+TRASLADO=""; [[ "$APUNTA" == "A:$IP" ]] || TRASLADO=1
+[[ -n "$TRASLADO" ]] && echo "El DNS apunta a «$APUNTA»: toca el traslado (primero se prueba en $SSLIP)."
+
+PROJ=$(api "$API/projects" | python3 -c "
+import json,sys
+print(next((p['uuid'] for p in json.load(sys.stdin) if p['name']=='folio-doctor'), ''))")
+if [[ -z "$PROJ" ]]; then
+  PROJ=$(api -X POST "$API/projects" -d '{"name":"folio-doctor","description":"FolioDoctor, revision de portafolios"}' \
+    | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('uuid') or sys.exit('Coolify no creó el proyecto: '+json.dumps(d)[:300]))")
+  echo "Proyecto folio-doctor creado en Coolify."
+fi
+SRV=$(api "$API/servers" | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['uuid'])")
+APP=$(api "$API/applications" | python3 -c "
+import json,sys
+print(next((a['uuid'] for a in json.load(sys.stdin) if a.get('name')=='foliodoctor'), ''))")
+
+# Mientras dure el traslado, solo la dirección de prueba: si el dominio bueno entrara ya, Traefik pediría el
+# certificado con el DNS aún en Vercel y fallaría.
+if [[ -n "$TRASLADO" ]]; then DOMINIOS="http://$SSLIP"; else DOMINIOS="https://$DOMINIO"; fi
+
+if [[ -z "$APP" ]]; then
+  echo "Creando la aplicación foliodoctor en Coolify…"
+  APP=$(api -X POST "$API/applications/dockerimage" -d "{
+    \"project_uuid\":\"$PROJ\",\"server_uuid\":\"$SRV\",\"environment_name\":\"production\",
+    \"docker_registry_image_name\":\"$REGISTRO\",\"docker_registry_image_tag\":\"$T\",
+    \"ports_exposes\":\"3000\",\"name\":\"foliodoctor\",
+    \"description\":\"FolioDoctor con Chromium dentro (ver README, Despliegue)\",
+    \"domains\":\"$DOMINIOS\",\"is_force_https_enabled\":true,
+    \"health_check_enabled\":true,\"health_check_path\":\"/api/health\",\"health_check_port\":\"3000\",
+    \"health_check_host\":\"127.0.0.1\",
+    \"limits_memory\":\"1g\",\"redact_all_env_values_in_logs\":true,\"instant_deploy\":false}" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+print(d.get('uuid') or sys.exit('Coolify no la creó: '+json.dumps(d)[:300]))")
+else
+  api -X PATCH "$API/applications/$APP" -d "{\"docker_registry_image_tag\":\"$T\",\"domains\":\"$DOMINIOS\"}" >/dev/null
+  echo "La aplicación ya existía: etiqueta cambiada a $T."
+fi
+echo "Aplicación: $APP"
+
+# ── 3. Variables, del .env.local a Coolify ───────────────────────────────────────────────────────
+python3 - "$TMP/auth" "$APP" "$REPO/.env.local" <<'PY'
+import json, sys, urllib.request
+auth = open(sys.argv[1]).read().strip().split(": ", 1)[1]
+app, envfile = sys.argv[2], sys.argv[3]
+env = {}
+for line in open(envfile, encoding="utf-8"):
+    line = line.strip()
+    if line and not line.startswith("#") and "=" in line:
+        k, v = line.split("=", 1)
+        env[k.strip()] = v.strip().strip('"').strip("'")
+keys = [k for k in ("OPENROUTER_API_KEY", "PAGESPEED_API_KEY", "GITHUB_TOKEN") if env.get(k)]
+if "OPENROUTER_API_KEY" not in keys: sys.exit("Falta OPENROUTER_API_KEY en .env.local")
+data = [{"key": k, "value": env[k], "is_preview": False, "is_literal": True, "is_shown_once": True} for k in keys]
+req = urllib.request.Request(f"http://127.0.0.1:8000/api/v1/applications/{app}/envs/bulk", method="PATCH",
+    data=json.dumps({"data": data}).encode(),
+    headers={"Authorization": auth, "Content-Type": "application/json", "Accept": "application/json"})
+try:
+    urllib.request.urlopen(req)
+    print("Variables en Coolify:", ", ".join(keys), "(sin enseñar sus valores).")
+except urllib.error.HTTPError as e:
+    sys.exit("Coolify rechazó las variables: HTTP %d" % e.code)
+PY
+
+# ── 4. Desplegar y comprobar ─────────────────────────────────────────────────────────────────────
+desplegar_y_esperar() { # $1 = URL base que debe responder
+  tunel
+  api -X POST "$API/deploy" -d "{\"uuid\":\"$APP\"}" >/dev/null
+  echo "Desplegando… (hasta 4 minutos)"
+  local code="" body=""
+  for _ in $(seq 1 48); do
+    sleep 5
+    body=$(curl -s --max-time 5 "$1/api/health" || true)
+    code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "$1/api/health" || true)
+    # Que conteste la versión NUEVA: un contenedor de la aplicación (se llaman <uuid>-<fecha>) con esta imagen y sano.
+    if [[ "$code" == 200 ]] && "${SSH[@]}" "docker ps --filter name=^$APP --filter health=healthy --format '{{.Image}}' | grep -qx '$REGISTRO:$T'"; then
+      echo "$1/api/health → 200 ($body)"; return 0
+    fi
+  done
+  echo "ERROR: $1/api/health no contesta 200 con la versión $T (último: $code). Mira el registro en Coolify." >&2
+  exit 1
+}
+
+probar_analisis() { # un análisis de verdad: tiene que abrir el navegador
+  echo "Análisis de prueba (example.com), unos 30 s…"
+  curl -s --max-time 150 -X POST "$1/api/audit" -H 'content-type: application/json' \
+    -d '{"url":"https://example.com"}' -o "$TMP/audit.json"
+  python3 - "$TMP/audit.json" <<'PY'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit("El análisis no devolvió JSON.")
+ran, links = d.get("scraperRan"), d.get("links", {}).get("total")
+print(f"  navegador: {'sí' if ran else 'NO'} · enlaces: {links} · PageSpeed medido: {d.get('lighthouse', {}).get('measured')}")
+if not ran: sys.exit("El navegador no abrió la página en el VPS: no sigo.")
+PY
+}
+
+if [[ -n "$TRASLADO" ]]; then
+  desplegar_y_esperar "http://$SSLIP"
+  probar_analisis "http://$SSLIP"
+  echo "Prueba superada en el VPS. Cambio el DNS y pongo el dominio bueno…"
+  dns vps
+  api -X PATCH "$API/applications/$APP" -d "{\"domains\":\"https://$DOMINIO\"}" >/dev/null
+  desplegar_y_esperar "https://$DOMINIO"
+else
+  desplegar_y_esperar "https://$DOMINIO"
+fi
+for p in / /privacidad /aviso-legal /robots.txt /llms.txt; do
+  printf '  %-14s %s\n' "$p" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMINIO$p")"
+done
+"${SSH[@]}" 'df -h / | awk "NR==2{print \"  VPS disco: \"\$5\" usado, \"\$4\" libres\"}"; free -h | awk "/Mem/{print \"  VPS RAM disponible: \"\$7}"'
+echo "Hecho: versión $T en https://$DOMINIO"

@@ -1,6 +1,6 @@
 // Lee una página para el análisis de perfil SIN navegador: descarga el HTML y
-// saca el texto y los enlaces. Así el perfil funciona donde Chromium no arranca
-// (Vercel) y no espera a las pruebas de la web.
+// saca el texto y los enlaces. Así el perfil funciona aunque Chromium no
+// arranque y no espera a las pruebas de la web.
 //
 // Si la web se pinta con JavaScript (una SPA devuelve un HTML casi vacío), se
 // intenta con navegador; si tampoco hay, se dice: la página se leyó «a medias».
@@ -103,7 +103,7 @@ export async function readPage(url: string): Promise<PageRead> {
 
   if (fromHtml && fromHtml.text.length >= THIN) return { ...fromHtml, via: 'html', ok: true };
 
-  // SPA o error: probar con navegador si lo hay (en Vercel no lo hay).
+  // SPA o error: probar con navegador si lo hay (en el VPS sí; sin él, se dice).
   const { readPageInBrowser } = await import('./scraper.ts');
   const fromBrowser = await readPageInBrowser(url);
   if (fromBrowser && fromBrowser.text.length >= THIN) {

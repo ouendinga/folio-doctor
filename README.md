@@ -167,17 +167,35 @@ las capturas.
 
 ## Despliegue
 
-Va en Vercel conectando el repositorio, pero con un aviso: el plan gratuito
-limita el paquete a 50 MB y la ejecución a 10 segundos, y Chromium no siempre
-entra ahí. Si no consigue levantar el navegador, la aplicación sigue en pie y
-devuelve Lighthouse (vía PageSpeed API) y el diagnóstico.
+Desde el 01-12-2026 vive en el VPS propio (Hetzner, Alemania) con Coolify, con
+Chromium dentro de la imagen. En Vercel el navegador no arrancaba y el análisis
+de la web salía cojo.
 
-Cuando el navegador no arranca, las pruebas de interacción salen «sin
-comprobar» y la nota de la web no resta lo que no se miró. Si PageSpeed no
-responde, Lighthouse sale «sin medir»: antes se rellenaba con cifras inventadas.
+```bash
+deploy/desplegar                  # desde main limpio y empujado; se puede repetir
+deploy/desplegar --volver-a-vercel  # vuelta atrás: el DNS otra vez a Vercel
+```
 
-Para tener las 36 comprobaciones siempre, la API va en un VPS propio con
-Coolify, donde Chromium no tiene límite de tiempo.
+El script compila el `Dockerfile` (Next en modo standalone sobre Debian, con
+el Chromium sin interfaz de la misma versión de Playwright), lo sube al
+registro local del VPS y lo despliega en la aplicación `foliodoctor` del
+proyecto `folio-doctor` de Coolify. Coolify hace el relevo en caliente: el
+contenedor nuevo arranca, pasa la salud (`/api/health`) y solo entonces quita
+el viejo. Variables: las de `.env.local` (`OPENROUTER_API_KEY` y, si están,
+`PAGESPEED_API_KEY` y `GITHUB_TOKEN`), sin pasar por pantalla.
+
+- **Memoria:** 1 GB como mucho para el contenedor. Como mucho, dos navegadores
+  a la vez (`src/lib/browserSlots.ts`); los demás análisis esperan turno hasta
+  90 s y, si no llega, la parte del navegador sale «sin comprobar».
+- **Medido en local el 01-12:** un análisis completo de alvarosolis.dev tarda
+  23 s (22 enlaces, 4 botones, capturas y consola), y el contenedor se queda
+  en 150 MB. La imagen ocupa 904 MB.
+- **Vercel sigue montado** como vuelta atrás. No se borra hasta que el VPS
+  lleve días sirviendo sin sustos.
+
+Si el navegador no arranca, las pruebas de interacción salen «sin comprobar» y
+la nota de la web no resta lo que no se miró. Si PageSpeed no responde,
+Lighthouse sale «sin medir».
 
 ## Publicación: por qué esto va como "web de venta"
 

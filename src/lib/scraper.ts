@@ -1,6 +1,10 @@
 import { LinkAuditResult, ButtonAuditResult, ConsoleMessageResult } from './types';
 import { assertPublicHost, safeGet, UnsafeUrlError } from './safeUrl';
 import type { Page } from 'playwright';
+import { browserSlots } from './browserSlots';
+
+// Cuánto espera un análisis a que haya navegador libre antes de rendirse.
+const SLOT_WAIT_MS = 90_000;
 
 // Lo que pida la página dentro del navegador también pasa por la defensa SSRF:
 // una web puede cargar una imagen de 169.254.169.254 para que la pida el servidor.
@@ -23,6 +27,16 @@ async function blockPrivateRequests(page: Page) {
 // Lectura ligera con navegador (texto y enlaces), para el perfil cuando la web
 // se pinta con JavaScript. null si aquí no hay navegador.
 export async function readPageInBrowser(targetUrl: string): Promise<{ text: string; links: { url: string; text: string }[] } | null> {
+  const release = await browserSlots.acquire(SLOT_WAIT_MS);
+  if (!release) return null;
+  try {
+    return await readInBrowser(targetUrl);
+  } finally {
+    release();
+  }
+}
+
+async function readInBrowser(targetUrl: string): Promise<{ text: string; links: { url: string; text: string }[] } | null> {
   let playwright;
   try {
     playwright = await import('playwright');
@@ -62,7 +76,22 @@ export interface ScraperResult {
   };
 }
 
+const NOT_RUN: ScraperResult = { ran: false, links: [], buttons: [], consoleErrors: [], pageText: '', screenshots: {} };
+
 export async function runScraper(targetUrl: string): Promise<ScraperResult> {
+  const release = await browserSlots.acquire(SLOT_WAIT_MS);
+  if (!release) {
+    console.warn('[FolioDoctor] Sin navegador libre a tiempo; las pruebas de navegador quedan sin hacer.');
+    return NOT_RUN;
+  }
+  try {
+    return await scrape(targetUrl);
+  } finally {
+    release();
+  }
+}
+
+async function scrape(targetUrl: string): Promise<ScraperResult> {
   let playwright;
   try {
     playwright = await import('playwright');

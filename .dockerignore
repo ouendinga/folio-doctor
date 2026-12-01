@@ -1,0 +1,9 @@
+# Nada de secretos ni de lo que se reconstruye dentro.
+.env*
+.git
+.next
+node_modules
+e2e/out
+test-results
+tsconfig.tsbuildinfo
+*.log

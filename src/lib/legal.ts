@@ -127,50 +127,50 @@ se compara allí mismo con los datos de mercado; no se envía al servidor ni se
 guarda en ningún sitio, tampoco en tu navegador.
 
 Los datos de mercado (salarios y ofertas tech en España) son del Tech Career
-Report 2026 de Manfred (CC BY-NC 4.0) y de la encuesta de Stack Overflow 2025
-(ODbL 1.0). Son cifras agregadas que viajan con la propia web: no contienen
-datos de nadie y no se le envía nada tuyo a ninguna de las dos.
+Report 2026 de Manfred (CC BY-NC 4.0), de la encuesta de Stack Overflow 2025
+(ODbL 1.0), del INE y de Eurostat. Son cifras agregadas que viajan con la propia
+web: no contienen datos de nadie y no se le envía nada tuyo a ninguno de ellos.
 
-El informe —puntuaciones, enlaces, botones, errores de consola y las dos
-capturas— se guarda en el servidor con un identificador aleatorio. **La parte de
-perfil (nombre, rol, experiencia, ciudad, GitHub) no se guarda**: solo vive en la
-respuesta que recibe tu navegador. El informe no se publica en ninguna dirección
-pública ni se enseña a nadie más.
+**El informe no se guarda.** Ni la parte de la web (puntuaciones, enlaces,
+botones, errores de consola y las dos capturas) ni la de perfil (nombre, rol,
+experiencia, ciudad, GitHub): se generan, viajan a tu navegador y el servidor no
+se queda copia. Si recargas la página, desaparecen.
 
 ⚠️ Ten en cuenta una cosa: si la página que analizas tiene datos personales
 —tu nombre, tu correo o tu teléfono en tu propio portafolio, por ejemplo—, esos
 datos viajan a Google y a OpenRouter como parte del análisis, igual que si se los
 pegaras tú. Por eso no se analizan páginas privadas.
 
-**Solo por visitar:** el alojamiento guarda registros técnicos —dirección IP,
-navegador, página pedida— para poder servirte la web y detectar abusos.
+**El registro técnico del servidor** anota la dirección que se analiza y si el
+análisis falló, para detectar abusos y errores. No anota tu dirección IP. Se
+sobrescribe solo (como mucho 30 MB) y se borra cada vez que se actualiza la web.
 
 ## Para qué
 
-Para responder a lo que nos escribas y para que el servicio funcione. Para nada más.
+Para hacer el análisis que pides y, si nos escribes, para responderte. Para nada más.
 
 ## Base legal
 
-Tu consentimiento, que das al escribirnos o al registrarte (RGPD art. 6.1.a), y la
-ejecución del servicio que has pedido (art. 6.1.b): pedir el análisis de una
-dirección es pedir el servicio.
+La ejecución del servicio que has pedido (RGPD art. 6.1.b): pedir el análisis
+de una dirección es pedir el servicio. Si nos escribes, tu consentimiento
+(art. 6.1.a).
 
-Para los registros técnicos del alojamiento, el interés legítimo en que la web
-funcione y no se abuse de ella (art. 6.1.f).
+Para el registro técnico, el interés legítimo en que la web funcione y no se
+abuse de ella (art. 6.1.f).
 
 ## Cuánto tiempo
 
-Lo que haga falta para lo anterior. Si pides que se borre, se borra.
-
-Los informes guardados en el servidor no caducan solos; si quieres que se borre
-el de una dirección tuya, escribe a ${CONTACTO} diciendo cuál es y se borra.
+El análisis, lo que dura: no se guarda. El registro técnico, hasta que se
+sobrescribe o se actualiza la web. Un correo que nos mandes, lo que haga falta
+para responderte; si pides que se borre, se borra.
 
 ## Con quién se comparte
 
-Con nadie, salvo los proveedores que hacen funcionar el servicio (alojamiento y
-envío de correo), que solo tratan los datos por encargo y no para lo suyo. Aquí
-son el alojamiento, **Google** (API de PageSpeed Insights), **GitHub** (su API
-pública) y **OpenRouter** (el diagnóstico y la lectura del perfil). Les llega la
+Con nadie, salvo los proveedores que hacen funcionar el servicio, que solo
+tratan los datos por encargo y no para lo suyo: **Hetzner Online GmbH**
+(alquila el servidor donde corre la web, en Alemania), **Google** (API de
+PageSpeed Insights), **GitHub** (su API pública) y **OpenRouter** (el
+diagnóstico y la lectura del perfil). Les llega la
 dirección a analizar, lo que hay en esa página y el usuario de GitHub; nunca tu
 salario.
 No se venden datos ni se ceden a terceros para publicidad.

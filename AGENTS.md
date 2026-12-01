@@ -19,6 +19,9 @@ src/lib/market.ts           Lectura de mercado con los datos de Manfred (puro, t
 src/data/market/*.json      Datos de mercado; licencia de cada uno en src/data/market/LICENCIAS.md
 src/app/api/audit/route.ts  La web: navegador + PageSpeed + receta
 src/app/api/profile/route.ts El perfil: HTML + GitHub + modelo (en paralelo con el anterior)
+src/app/api/health/route.ts  Salud para Coolify y el vigía (no abre el navegador)
+src/lib/browserSlots.ts     Turnos: dos Chromium a la vez como mucho
+Dockerfile, deploy/desplegar Imagen con Chromium y despliegue en el VPS (README, «Despliegue»)
 src/app/components/         Pestañas del informe e iconos
 ```
 
@@ -63,8 +66,13 @@ arrancada. La CI hace todo eso en cada subida.
 - **Toda petición a una dirección que escribe el usuario pasa por
   `safeUrl.ts`** (`safeGet`, `assertPublicHost`). Nada de `fetch` directo a una
   URL ajena, ni excepciones "para desarrollo": se prueba contra webs públicas.
-- **Web y perfil son dos flujos.** El perfil no puede depender del navegador:
-  en Vercel no hay. Si se añade algo al perfil, que funcione con el HTML.
+- **Web y perfil son dos flujos.** El perfil no depende del navegador: se lee
+  como HTML y solo recurre a Chromium si la página se pinta con JavaScript. Si
+  se añade algo al perfil, que funcione con el HTML.
+- **Todo Chromium pasa por `browserSlots`.** El contenedor tiene 1 GB: un
+  navegador abierto sin turno puede tumbarlo con varios análisis a la vez.
+- **Producción es el VPS (Coolify), no Vercel**, desde el 01-12-2026. Se
+  despliega con `deploy/desplegar`, nunca a mano en el panel.
 - **Stack Overflow es ODbL:** el JSON derivado se publica bajo ODbL y se cita
   con su n. Con menos de 10 respuestas, la celda es `null`.
 
