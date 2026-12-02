@@ -51,8 +51,10 @@ tunel() {
   curl -s -o /dev/null --max-time 3 "$API/health" && return 0
   [ -n "$TUNEL" ] && ssh -S "$TUNEL" -O exit multica 2>/dev/null
   TUNEL="$(mktemp -u /tmp/foliodoctor-tunel.XXXXXX)"
-  ssh -f -N -M -S "$TUNEL" -o ClearAllForwardings=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
-    -L 8000:127.0.0.1:8000 multica 2>/dev/null || true
+  # ClearAllForwardings borra TAMBIÉN el -L de la línea de comandos (02-12-2026: el túnel no se abría y solo
+  # funcionaba si otra sesión ya tenía el 8000). Se abre limpio y la redirección se añade por el socket.
+  ssh -f -N -M -S "$TUNEL" -o ClearAllForwardings=yes -o ServerAliveInterval=30 multica 2>/dev/null &&
+    ssh -S "$TUNEL" -O forward -L 8000:127.0.0.1:8000 multica 2>/dev/null || true
   for _ in 1 2 3 4 5 6; do curl -s -o /dev/null --max-time 3 "$API/health" && return 0; sleep 1; done
   echo "No llego a Coolify en el VPS (ni abriendo el túnel)." >&2; exit 1
 }
