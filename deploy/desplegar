@@ -99,6 +99,20 @@ cd "$REPO"
 [[ -z "$(git status --porcelain)" ]] || { echo "Hay cambios sin commit: no despliego algo que no está en git." >&2; exit 1; }
 git fetch -q origin
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "main no coincide con origin/main: haz pull/push antes." >&2; exit 1; }
+# CI en verde antes de desplegar (02-12-2026): sin esto se podía subir un commit con la CI en rojo. Si está
+# en marcha, se espera (hasta 20 min). Sin vía de escape a propósito: lo urgente también pasa la CI.
+ci_estado() { gh run list --commit "$(git rev-parse HEAD)" --workflow CI --json status,conclusion,databaseId \
+  --jq '.[0] | "\(.status) \(.conclusion) \(.databaseId)"' 2>/dev/null || true; }
+ci_ok=""
+for i in $(seq 1 40); do
+  read -r st con id <<<"$(ci_estado)"
+  if [[ "${st:-}" == completed && "${con:-}" == success ]]; then ci_ok=1; echo "CI en verde para $(git rev-parse --short HEAD)."; break; fi
+  [[ "${st:-}" == completed ]] && { echo "La CI de este commit ha acabado en «$con»: no despliego. Detalle: gh run view $id --log-failed" >&2; exit 1; }
+  [[ -z "${st:-}" && $i -gt 4 ]] && { echo "GitHub no tiene CI para este commit: no despliego." >&2; exit 1; }
+  [[ $i == 1 ]] && echo "Esperando a la CI de este commit en GitHub…"
+  sleep 30
+done
+[[ -n "$ci_ok" ]] || { echo "La CI sigue sin acabar tras 20 minutos: no despliego." >&2; exit 1; }
 [[ -f .env.local ]] || { echo "Falta .env.local (de ahí sale OPENROUTER_API_KEY)." >&2; exit 1; }
 T=$(git rev-parse --short HEAD)
 echo "Compilando la imagen $REGISTRO:$T… (unos 3 minutos)"
@@ -150,6 +164,8 @@ import json,sys
 d=json.load(sys.stdin)
 print(d.get('uuid') or sys.exit('Coolify no la creó: '+json.dumps(d)[:300]))")
 else
+  # La versión que corría antes: es la que se guarda para volver atrás (no la última compilada).
+  ANTERIOR="$(api "$API/applications/$APP" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("docker_registry_image_tag") or "")')"
   api -X PATCH "$API/applications/$APP" -d "{\"docker_registry_image_tag\":\"$T\",\"domains\":\"$DOMINIOS\",$SALUD}" >/dev/null
   echo "La aplicación ya existía: etiqueta cambiada a $T."
 fi
@@ -247,8 +263,9 @@ for p in / /privacidad /aviso-legal /robots.txt /llms.txt; do
 done
 # Imágenes viejas fuera: cada versión ocupa ~1,85 GB en el VPS (el 01-12-2026, cinco despliegues
 # subieron el disco del 61 % al 69 %). Se quedan la actual y la anterior, para poder volver atrás.
-PODAR="docker images $REGISTRO --format '{{.Tag}}' | awk 'NR>2' | grep -vx '$T' | sed 's#^#$REGISTRO:#' | xargs -r docker rmi >/dev/null 2>&1 || true"
-"${SSH[@]}" "$PODAR"   # docker images lista de más nueva a más vieja
+# Por etiqueta y no por fecha: el 02-12 una imagen compilada y no desplegada desplazó a la anterior buena.
+PODAR="docker images $REGISTRO --format '{{.Tag}}' | grep -vx -e '$T' -e '${ANTERIOR:-$T}' | sed 's#^#$REGISTRO:#' | xargs -r docker rmi >/dev/null 2>&1 || true"
+"${SSH[@]}" "$PODAR"
 bash -c "$PODAR"        # y las mismas en este equipo, donde se compilan
 "${SSH[@]}" 'df -h / | awk "NR==2{print \"  VPS disco: \"\$5\" usado, \"\$4\" libres\"}"; free -h | awk "/Mem/{print \"  VPS RAM disponible: \"\$7}"'
 echo "Hecho: versión $T en https://$DOMINIO"

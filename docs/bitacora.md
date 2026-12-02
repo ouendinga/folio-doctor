@@ -1,5 +1,18 @@
 # Bitácora
 
+## 2026-12-02 · Tarjeta social desplegada y el despliegue exige la CI en verde
+
+- **Tarjeta social en producción** (5ac19d0): `og:image` absoluta, y la imagen se sirve (200, PNG de 191 KB)
+  a quien la pide como Meta (`facebookexternalhit`). La memoria sobrevivió al relevo: el contador sigue en 1.
+- **El túnel a Coolify nunca se abría solo**: `ClearAllForwardings=yes` borra también el `-L` del propio
+  comando. Funcionaba porque otra sesión ssh tenía el 8000; sin ella, «No llego a Coolify». Ahora la
+  redirección se añade por el socket de control (`-O forward`). Ningún otro script de `~/projects` lo tenía.
+- **Poda por etiqueta**: se quedan la versión desplegada y la que corría antes. Antes se quedaban «las dos
+  últimas compiladas», y una compilada sin desplegar (04a194e) desplazó a la anterior buena. Borrada; disco 67 %.
+- **CI → CD**: `deploy/desplegar` mira en GitHub la CI de ese commit; espera si está en marcha y se para si
+  falló. Probado: 04a194e (verde) pasa y 67b907c (rojo) se para.
+- El token de GitHub queda para cuando el cupo sin token se quede corto (Álvaro, 02-12).
+
 ## 2026-12-02 · Tarjeta social y token de GitHub preparado
 
 - **Tarjeta social**: no tenía; al compartir el enlace salía el dominio pelado. `scripts/tarjeta-social.mjs`

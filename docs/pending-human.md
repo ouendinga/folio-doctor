@@ -12,7 +12,7 @@ Lo que Claude no puede hacer solo: claves, paneles y decisiones de producto.
   notas inventadas (96/98/95/100); ahora sale «sin medir», que es la verdad,
   pero el informe de la web queda cojo. Se crea gratis en Google Cloud →
   APIs → PageSpeed Insights API → Credenciales, restringida a esa API.
-- [ ] **Token de GitHub de solo lectura: `~/projects/bin/clave-foliodoctor github`** (lo pide sin eco, comprueba que es
+- [ ] **Token de GitHub de solo lectura** (aplazado el 02-12: solo si el cupo sin token se queda corto): `~/projects/bin/clave-foliodoctor github` (lo pide sin eco, comprueba que es
   de `ouendinga` y que da 5.000/h, apunta la caducidad que dice GitHub, lo guarda y despliega).
   Fine-grained, «Public repositories», sin ningún permiso. Si caduca, la app sigue sin token y lo dice en el log. Sin token, la
   API deja 60 consultas por hora **por IP** (la del VPS la comparten todas sus apps):
@@ -33,4 +33,4 @@ Lo que Claude no puede hacer solo: claves, paneles y decisiones de producto.
 
 ## Ya apuntado de antes
 
-- [x] Tarjeta social (`og:image`): hecha el 02-12 (`scripts/tarjeta-social.mjs`); sale con el siguiente despliegue.
+- [x] Tarjeta social (`og:image`): hecha y desplegada el 02-12 (`scripts/tarjeta-social.mjs`).

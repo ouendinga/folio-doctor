@@ -176,6 +176,12 @@ deploy/desplegar                  # desde main limpio y empujado; se puede repet
 deploy/desplegar --volver-a-vercel  # vuelta atrás: el DNS otra vez a Vercel
 ```
 
+**CI/CD.** Cada subida pasa la CI de GitHub (`.github/workflows/ci.yml`: lint,
+tipos, pruebas, build y e2e a 360 px y en escritorio). `deploy/desplegar` **no
+despliega un commit sin la CI en verde**: si está en marcha la espera, y si
+falló se para. Tras desplegar comprueba la salud y las páginas, y deja en el VPS
+la versión actual y la anterior (para volver atrás) y borra las demás.
+
 El script compila el `Dockerfile` (Next en modo standalone sobre Debian, con
 el Chromium sin interfaz de la misma versión de Playwright), lo sube al
 registro local del VPS y lo despliega en la aplicación `foliodoctor` del
