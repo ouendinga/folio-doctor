@@ -1,5 +1,17 @@
 # Bitácora
 
+## 2026-12-02 · Tarjeta social y token de GitHub preparado
+
+- **Tarjeta social**: no tenía; al compartir el enlace salía el dominio pelado. `scripts/tarjeta-social.mjs`
+  monta la tarjeta con el CSS compilado, la fuente Outfit y los iconos de la propia web y la captura a
+  1200×630 (falla si la fuente no carga). Next.js pone `og:image` y `twitter:image` con URL absoluta
+  (`metadataBase`), 1200×630 y texto alternativo. Sin datos de nadie: las notas 74 y 91 son de ejemplo.
+- **Token de GitHub**: `~/projects/bin/clave-foliodoctor github` (lo ejecuta Álvaro). Comprueba que el token es
+  de `ouendinga` y que da 5.000 consultas/h, y guarda la caducidad que dice GitHub. Probado con uno falso:
+  lo rechaza (401) sin tocar nada.
+- **Si el token caduca**, `github.ts` deja de mandarlo, sigue con el cupo sin token y lo dice en el log, en vez
+  de dar el perfil de GitHub por fallido en todos los análisis.
+
 ## 2026-12-02 · Desplegada la memoria de informes (62b3ea1)
 
 Con el sí de Álvaro («súbelo»). `deploy/desplegar` creó el volumen `foliodoctor-data` → `/data` en Coolify

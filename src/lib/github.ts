@@ -139,14 +139,25 @@ export function summarizeGithub(
 
 class RateLimited extends Error {}
 
+// Si GitHub rechaza el token (caducado o revocado), se sigue sin él: 60 consultas
+// por hora en vez de ninguna. Se avisa en el log una vez por proceso.
+let tokenRejected = false;
+
 async function gh(path: string): Promise<Response> {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
     'User-Agent': 'FolioDoctor',
   };
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(8000) });
+  const token = tokenRejected ? undefined : process.env.GITHUB_TOKEN;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(8000) });
+  if (token && res.status === 401) {
+    tokenRejected = true;
+    console.error('[FolioDoctor] GitHub rechaza GITHUB_TOKEN (¿caducado?): sigo sin token. Renovarlo con ~/projects/bin/clave-foliodoctor github');
+    delete headers.Authorization;
+    res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(8000) });
+  }
   if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') {
     throw new RateLimited();
   }

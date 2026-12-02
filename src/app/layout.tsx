@@ -12,9 +12,25 @@ const outfit = Outfit({
   variable: "--font-outfit",
 });
 
+const title = "FolioDoctor · Portafolio, perfil y lugar en el mercado";
+const description = "Abre un portafolio en un navegador de verdad, valora sus proyectos y su GitHub, y calcula cuánto cobra su rol y cómo está frente a las ofertas tech en España.";
+
+// La tarjeta social (src/app/opengraph-image.png y twitter-image.png) la pone Next.js;
+// metadataBase hace absoluta su URL, que es lo que exigen WhatsApp y Meta.
+// Se regenera con `node scripts/tarjeta-social.mjs`.
 export const metadata: Metadata = {
-  title: "FolioDoctor · Portafolio, perfil y lugar en el mercado",
-  description: "Abre un portafolio en un navegador de verdad, valora sus proyectos y su GitHub, y calcula cuánto cobra su rol y cómo está frente a las ofertas tech en España.",
+  metadataBase: new URL("https://foliodoctor.alvarosolis.dev"),
+  title,
+  description,
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "FolioDoctor",
+    locale: "es_ES",
+    title,
+    description,
+  },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function RootLayout({
