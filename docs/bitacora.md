@@ -12,6 +12,8 @@
 - **CI → CD**: `deploy/desplegar` mira en GitHub la CI de ese commit; espera si está en marcha y se para si
   falló. Probado: 04a194e (verde) pasa y 67b907c (rojo) se para.
 - El token de GitHub queda para cuando el cupo sin token se quede corto (Álvaro, 02-12).
+- **Decidido por Álvaro (02-12): se sigue desplegando con su sí** tras la CI en verde, como dorsal, escapadas y
+  meteo. Descartados el despliegue automático al subir a main y el botón en GitHub (claves del VPS en GitHub).
 
 ## 2026-12-02 · Tarjeta social y token de GitHub preparado
 
