@@ -1,6 +1,20 @@
 # Bitácora
 
-## 2026-12-01 · Memoria de informes, filtro «¿es un portfolio?» y contador (sin desplegar)
+## 2026-12-02 · Desplegada la memoria de informes (62b3ea1)
+
+Con el sí de Álvaro («súbelo»). `deploy/desplegar` creó el volumen `foliodoctor-data` → `/data` en Coolify
+y el relevo fue sin corte. Comprobado en producción, no solo con códigos 200:
+
+- Contenedor nuevo con el volumen montado; log «Memoria de informes abierta en /data»; `foliodoctor.db` en WAL.
+- `alvarosolis.dev`: 1.ª vez 19,7 s (Lighthouse 99, con la clave de PageSpeed); 2.ª **0,5 s**, `reused: true`.
+- En el navegador (390 px): la portada dice «1 portfolio analizado»; el informe enseña «Análisis del 02-12 a
+  las 09:24 · la página no ha cambiado desde entonces» y «Volver a analizar» disponible a las 10:24;
+  `amazon.es` se rechaza con «Parece una tienda…» sin lanzar análisis.
+- Durante el relevo, `/api/stats` dio 404 unos segundos (lo contestaba aún el contenedor viejo); es esperable.
+- VPS: disco 65 % (26 GB libres), RAM disponible 4,6 GB.
+- GitHub ya reconoce la licencia como AGPL-3.0.
+
+## 2026-12-01 · Memoria de informes, filtro «¿es un portfolio?» y contador
 
 Hecho según `docs/memoria-de-informes.md` (decidido por Álvaro: informe 7 días, historial de
 números 1 año, también si lo pide otra persona, «Volver a analizar» 1 vez por hora y web, perfil 24 h).

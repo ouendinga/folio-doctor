@@ -3,7 +3,7 @@
 Análisis del 01-12-2026, a petición de Álvaro: «no quiero evaluar una página si ya
 está evaluada, por mí o por otra persona», «puede que la haya mejorado en el mismo
 día», «así podemos ver si ha mejorado o no», «sin reventar la capacidad».
-Estado: **implementado el 01-12-2026** (sin desplegar). Decidido por Álvaro: informe completo 7 días,
+Estado: **implementado el 01-12-2026, en producción desde el 02-12-2026** (62b3ea1). Decidido por Álvaro: informe completo 7 días,
 historial de solo números 1 año, se reaprovecha también si lo pide otra persona, «Volver a analizar» una vez
 por hora y web, perfil 24 h. Dónde está cada cosa: `AGENTS.md`, «Memoria de informes». Cambios sobre lo
 propuesto: la huella NO usa ETag ni Last-Modified (GitHub Pages los varía por nodo y daba falsos cambios),
