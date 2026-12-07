@@ -1,5 +1,29 @@
 # Bitácora
 
+## 2026-12-07 · Banco de pruebas con webs reales: filtro, lectura y datos
+
+- **`scripts/probar-portfolios.mts`**: pasa una lista de webs por el mismo camino que la app (filtro →
+  lectura → perfil con GitHub y la IA) y lo compara con la página pintada en un Chromium de verdad (enlaces
+  a GitHub y LinkedIn que ve una persona). Dos rondas: 76 webs (portfolios de la lista de emmabostian,
+  SPAs, diseñadores, Linktree, documentación, administraciones, agencias, dominios aparcados, 404, PDF…)
+  y 56 tras los arreglos.
+- **Se colaban y ya no**: documentación técnica (por rótulos y por dirección `docs.`/`/docs`), webs de
+  administraciones, agencias, dominios aparcados, webs «en construcción», `example.com` y documentos de
+  Google. `sites.google.com` ya se lee (antes caía con los buscadores).
+- **Webs que no se pueden leer**: antes pasaban el filtro con 0 caracteres. Ahora 404/410, 401/403/429,
+  5xx, PDF, «no es una página», dominio inexistente y sin respuesta tienen cada uno su mensaje, sin gastar
+  análisis. `ftp://` y `file://` se rechazan («solo http o https»).
+- **SPAs** (se pintan con JavaScript): el navegador espera a que haya texto, baja hasta el final y recoge
+  también `aria-label`. Se queda con la lectura del navegador si trae más texto o más enlaces. Encuentra el
+  GitHub y el LinkedIn que antes se perdían (stiven, lucasguell, dhiraj, jatin, rajxryan).
+- **Perfiles declarados**: `sameAs` de JSON-LD y `<link rel="me">` cuentan como enlaces.
+- **Cortes de red del equipo** (`ERR_NETWORK_CHANGED`): el navegador reintenta hasta 3 veces.
+- Experiencia 0 años → «menos de 1 año».
+- **Interfaz a 390 px** (servidor local): 13 casos. Los que pasan dan informe; los rechazos salen con su
+  motivo en 1-3 s. El GitHub escrito a mano (`@midudev` o la URL de un repo) se usa aunque la web no lo enlace.
+- **Quedan**: pentagram (estudio de diseño) pasa como portfolio; jacekjeznach.com (WebGL casi sin texto y
+  cadena TLS incompleta) se lee mal; midu.dev sale como «midudev» porque así firma la web.
+
 ## 2026-12-02 · Tarjeta social desplegada y el despliegue exige la CI en verde
 
 - **Tarjeta social en producción** (5ac19d0): `og:image` absoluta, y la imagen se sirve (200, PNG de 191 KB)

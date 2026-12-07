@@ -32,6 +32,7 @@ src/lib/store.ts            SQLite (node:sqlite) en FOLIO_DATA_DIR: informes 7 d
 src/lib/memory.ts           Reaprovechar o analizar, y guardar; todo protegido: sin base, se analiza igual
 src/lib/evolution.ts        Líneas de fecha y evolución del informe (puro, también en el cliente)
 scripts/probar-filtro.mts   Pasa 18 webs reales por el filtro (`node scripts/probar-filtro.mts`)
+scripts/probar-portfolios.mts Webs reales por todo el camino vs. la página pintada (`node scripts/probar-portfolios.mts lista.txt`)
 scripts/tarjeta-social.mjs  Tarjeta social 1200×630 con el CSS y la fuente del sitio (tras `npm run build`)
 src/lib/browserSlots.ts     Turnos: dos Chromium a la vez como mucho
 Dockerfile, deploy/desplegar Imagen con Chromium y despliegue en el VPS (README, «Despliegue»)
