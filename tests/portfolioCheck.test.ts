@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkAddress, checkPortfolio, type PortfolioInput } from '../src/lib/portfolioCheck.ts';
+import { checkAddress, checkPortfolio, unreadableVerdict, type PortfolioInput } from '../src/lib/portfolioCheck.ts';
 
 const mail = { url: 'mailto:hola@example.dev', text: 'Escríbeme' };
 const gh = { url: 'https://github.com/anaperez', text: 'GitHub' };
@@ -47,6 +47,14 @@ const PORTFOLIOS: Record<string, PortfolioInput> = {
   },
 };
 
+PORTFOLIOS['frontend que escribe tutoriales y guías'] = {
+  url: 'https://sam.example.dev/',
+  title: 'Sam Lee · Frontend developer',
+  description: 'Tutorials and guides about CSS.',
+  text: "Hi, I'm Sam, a frontend developer. I write tutorials and guides about CSS.\nProjects\nA CSS reference card\nGetting started with grid (tutorial)\nAbout me\nContact",
+  links: [gh, li],
+};
+
 const NOT_PORTFOLIOS: Record<string, PortfolioInput> = {
   'tienda': {
     url: 'https://tienda-deportes.example/',
@@ -91,6 +99,35 @@ const NOT_PORTFOLIOS: Record<string, PortfolioInput> = {
     title: 'Mont Blanc - Wiki',
     description: null,
     text: 'Mont Blanc\nEl Mont Blanc es la montaña más alta de los Alpes. [editar]\nGeografía [editar]\nHistoria [editar]\nEsta página se editó por última vez el 3 de mayo de 2026.\nTexto disponible bajo la licencia Creative Commons.',
+    links: [],
+  },
+  // Medidos el 07-12-2026 con webs reales: nextjs.org/docs y MDN pasaban como portfolio.
+  'documentación técnica': {
+    url: 'https://framework.example/docs',
+    title: 'Docs | Framework',
+    description: 'Documentation for developers.',
+    text: 'Documentation\nGetting Started\nInstallation\nProject structure\nAPI Reference\nGuides\nTutorials\nOn this page\nWelcome to the documentation for developers. Frontend and backend engineers use it.\nWas this helpful?\nEdit this page on GitHub\nReference\nRelease notes\nPrevious\nNext',
+    links: [{ url: 'https://github.com/framework', text: 'GitHub' }],
+  },
+  'agencia de diseño': {
+    url: 'https://estudio.example/',
+    title: 'Estudio Norte',
+    description: 'An independent design studio.',
+    text: 'We are a design studio. We partner with brands and institutions.\nOur work\nProjects\nOur clients include museums and universities.\nWe partner with cultural organisations.\nAbout\nContact',
+    links: [],
+  },
+  'dominio aparcado': {
+    url: 'https://nombre-libre.example/',
+    title: 'nombre-libre.example',
+    description: null,
+    text: 'This domain is for sale!\nBuy this domain\nnombre-libre.example\nContact the owner',
+    links: [],
+  },
+  'web en construcción': {
+    url: 'https://pronto.example/',
+    title: 'Próximamente',
+    description: null,
+    text: 'Web en construcción\nPróximamente',
     links: [],
   },
   'tienda de tecnología': {
@@ -161,4 +198,46 @@ test('*.github.io SÍ es un portfolio, y un dominio parecido a una red no se con
   assert.equal(checkAddress('https://www.amazon.es')?.portfolio, false);
   assert.equal(checkAddress('https://www.google.com')?.portfolio, false);
   assert.equal(checkAddress('https://es.wikipedia.org/wiki/Barcelona')?.portfolio, false);
+});
+
+test('documentos de Google: no son un buscador, y Google Sites sí puede ser un portfolio', () => {
+  // El 07-12-2026 un CV en Drive o Docs salía «Parece un buscador» y un portfolio en Google Sites se rechazaba.
+  for (const u of ['https://docs.google.com/document/d/abc/edit', 'https://drive.google.com/file/d/abc/view']) {
+    const v = checkAddress(u);
+    assert.equal(v?.portfolio, false, u);
+    assert.match(v!.reason, /documento/i, u);
+    assert.doesNotMatch(v!.reason, /buscador/, u);
+  }
+  assert.equal(checkAddress('https://sites.google.com/view/anaperez'), null);
+  assert.match(checkAddress('https://www.google.com/')!.reason, /buscador/);
+  assert.match(checkAddress('https://google.es')!.reason, /buscador/);
+});
+
+test('administraciones y dominios de ejemplo se rechazan por la dirección', () => {
+  // El 07-12-2026 boe.es y example.com pasaban («no hay señales en contra»).
+  for (const u of ['https://www.boe.es/', 'https://sede.agenciatributaria.gob.es/', 'https://www.usa.gov/', 'https://www.gov.uk/', 'https://commission.europa.eu/']) {
+    assert.equal(checkAddress(u)?.portfolio, false, u);
+    assert.match(checkAddress(u)!.reason, /administraci/, u);
+  }
+  for (const u of ['https://example.com/', 'https://www.example.org/', 'https://example.net']) {
+    assert.match(checkAddress(u)?.reason ?? '', /ejemplo/, u);
+  }
+  assert.equal(checkAddress('https://govtech-ana.dev/'), null);
+});
+
+test('una web que no se pudo leer no se analiza, y se dice por qué', () => {
+  // Hasta el 07-12-2026 pasaban «ante la duda» y se lanzaba navegador, PageSpeed e IA sobre una página de error.
+  const v404 = unreadableVerdict({ ok: false, text: '', status: 404, reason: 'La web respondió 404' });
+  assert.equal(v404?.portfolio, false);
+  assert.match(v404!.reason, /404/);
+  assert.match(v404!.reason, /direcci[oó]n/);
+  assert.match(unreadableVerdict({ ok: false, text: '', status: 403, reason: 'La web respondió 403' })!.reason, /no deja/);
+  assert.match(unreadableVerdict({ ok: false, text: '', status: 503, reason: 'La web respondió 503' })!.reason, /503/);
+  assert.match(unreadableVerdict({ ok: false, text: '', reason: 'No es una página (application/pdf)' })!.reason, /PDF/);
+  assert.match(unreadableVerdict({ ok: false, text: '', reason: 'getaddrinfo ENOTFOUND ana.example' })!.reason, /No se encuentra/);
+  assert.match(unreadableVerdict({ ok: false, text: '', reason: 'net::ERR_CONNECTION_RESET' })!.reason, /otra vez/);
+  assert.match(unreadableVerdict({ ok: false, text: '', reason: '' })!.reason, /otra vez/);
+  // Si algo se leyó, decide el contenido.
+  assert.equal(unreadableVerdict({ ok: true, text: 'Hola, soy Ana', reason: undefined }), null);
+  assert.equal(unreadableVerdict({ ok: false, text: 'algo de texto', reason: 'parcial' }), null);
 });

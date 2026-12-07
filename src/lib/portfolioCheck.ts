@@ -66,6 +66,10 @@ export function checkAddress(url: string): PortfolioVerdict | null {
       };
     }
   }
+  // Un CV o un portfolio en Drive o Docs es un documento, no una web (Google Sites sí lo es: se lee).
+  if (host === 'docs.google.com' || host === 'drive.google.com') {
+    return { portfolio: false, reason: 'Es un documento de Google, no una web: aquí se analiza la web del portfolio. Pon su dirección.' };
+  }
   for (const k of KNOWN) {
     if (k.re.test(host)) return { portfolio: false, reason: `Parece ${k.what}, no el portfolio de una persona. Pon la web de su portfolio.` };
   }
@@ -75,12 +79,30 @@ export function checkAddress(url: string): PortfolioVerdict | null {
 // Sitios que se conocen de sobra y no son el portfolio de nadie. Una lista
 // corta, solo de lo evidente; el resto lo decide el contenido.
 const KNOWN: { re: RegExp; what: string }[] = [
-  { re: /(^|\.)(google|bing|yahoo|duckduckgo|ecosia|baidu|yandex)\.[a-z.]+$/, what: 'un buscador' },
+  // Solo el buscador en sí: sites.google.com aloja portfolios.
+  { re: /^(www\.)?(google|bing|yahoo|duckduckgo|ecosia|baidu|yandex)\.[a-z.]+$/, what: 'un buscador' },
   { re: /(^|\.)wikipedia\.org$|(^|\.)wikimedia\.org$|(^|\.)fandom\.com$/, what: 'una enciclopedia o wiki' },
   { re: /(^|\.)(amazon|ebay|aliexpress|zalando|pccomponentes|elcorteingles|mediamarkt|fnac|wallapop)\.[a-z.]+$/, what: 'una tienda' },
+  // Medido el 07-12-2026: boe.es pasaba por no tener señales en contra.
+  { re: /(^|\.)(gob\.es|boe\.es|gov|gov\.[a-z]{2}|gouv\.fr|gc\.ca|europa\.eu|gencat\.cat|admin\.ch|bund\.de)$/, what: 'la web de una administración pública' },
+  { re: /^(www\.)?example\.(com|org|net)$/, what: 'un dominio de ejemplo' },
 ];
 
 const count = (text: string, re: RegExp) => (text.match(re) ?? []).length;
+const pathOf = (url: string) => {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return '/';
+  }
+};
+
+const DOCS =
+  /\b(documentation|documentaci[oó]n|api reference|referencia de la api|getting started|primeros pasos|installation|instalaci[oó]n|edit this page|editar esta p[aá]gina|was this (?:page )?helpful|on this page|en esta p[aá]gina|table of contents|tutorials?|guides|gu[ií]as|reference|referencia|release notes|changelog)\b/gi;
+const AGENCY =
+  /\b(digital agency|creative agency|design agency|branding agency|agencia (?:digital|creativa|de dise[nñ]o|de marketing|de publicidad)|design studio|design consultancy|estudio de dise[nñ]o|our clients|nuestros clientes|we are an? (?:agency|studio|team|consultancy)|somos una (?:agencia|empresa|consultora|estudio)|we partner with)\b/gi;
+const PARKED =
+  /(this domain (?:is|may be) for sale|buy this domain|domain (?:is )?parked|this domain has been registered|el dominio (?:est[aá] )?en venta|este dominio est[aá] en venta|compra este dominio|dominio aparcado|parkingcrew|sedoparking|hugedomains|afternic)/i;
 
 // Cada señal pesa lo suyo: «se presenta en primera persona» pesa más que «tiene
 // un correo». Se rechaza solo si lo de en contra es claro y supera con holgura
@@ -181,6 +203,19 @@ export function gather(p: PortfolioInput): Signals {
   if (datedLinks >= 10) add(con, 3, `${datedLinks} enlaces a artículos con fecha`);
   if (/\b(última hora|ultima hora|últimas noticias|ultimas noticias|breaking news|latest news|top stories)\b/i.test(all)) add(con, 3, 'portada de un medio de noticias');
   if (/(\[editar\]|\bedit(?:ar)? source\b|esta p[aá]gina se edit[oó]|texto disponible bajo la licencia)/i.test(all)) add(con, 4, 'es una wiki');
+  // Documentación técnica (07-12-2026: nextjs.org/docs y MDN pasaban). Medido: los portfolios dan 0-6
+  // de estas palabras, aunque escriban tutoriales; la documentación, 11-18.
+  const docs = count(all, DOCS);
+  if (docs >= 10) add(con, 3, `documentación técnica (${docs} rótulos de guías y referencia)`);
+  if (/^(docs|developers?|devdocs|api)\./i.test(hostOf(p.url) ?? '') || /^\/(docs|documentation|learn|reference|api)(\/|$)/i.test(pathOf(p.url))) {
+    add(con, 2, 'la dirección es de documentación');
+  }
+  const agency = count(all, AGENCY);
+  if (agency >= 2) add(con, agency >= 4 ? 4 : 3, 'una agencia o un estudio que habla de sus clientes');
+  if (PARKED.test(all)) add(con, 6, 'un dominio aparcado o en venta');
+  if (text.length < 400 && /\b(en construcci[oó]n|pr[oó]ximamente|under construction|coming soon|work in progress)\b/i.test(all)) {
+    add(con, 4, 'una web en construcción, todavía sin contenido');
+  }
   const nav = companyNavigation(p.links);
   if (nav >= 4) add(con, 3, `la navegación es la de una empresa (${nav} páginas de precios, clientes, ventas…)`);
   if (/\b(suscr[ií]bete|subscribe to our newsletter|pol[ií]tica de cookies|cookie settings|aceptar todas las cookies)\b/i.test(all) && we >= 3) {
@@ -207,4 +242,24 @@ export function checkPortfolio(p: PortfolioInput): PortfolioVerdict {
     portfolio: true,
     reason: pro.length ? `Parece un portfolio: ${pro.slice(0, 3).map((x) => x.why).join('; ')}.` : 'No hay señales claras en contra; se analiza.',
   };
+}
+
+// Una página que no se pudo leer no se analiza: hasta el 07-12-2026 pasaba «ante
+// la duda» y se gastaba navegador, PageSpeed e IA en una página de error. Si se
+// leyó algo de texto, decide el contenido (checkPortfolio), no esto.
+export function unreadableVerdict(p: { ok: boolean; text: string; reason?: string; status?: number }): PortfolioVerdict | null {
+  if (p.ok || p.text.trim()) return null;
+  const reason = p.reason ?? '';
+  const status = p.status ?? Number(/respondi[oó] (\d{3})/.exec(reason)?.[1] ?? 0);
+  if (status === 404 || status === 410) {
+    return { portfolio: false, reason: `La web responde ${status}: esa página no existe. Revisa la dirección.` };
+  }
+  if (status === 401 || status === 403 || status === 429) {
+    return { portfolio: false, reason: `La web no deja que la lea un programa (responde ${status}). Si es tuya, revisa la protección contra robots.` };
+  }
+  if (status >= 400) return { portfolio: false, reason: `La web responde ${status}: ahora mismo no funciona. Prueba otra vez más tarde.` };
+  if (/pdf/i.test(reason)) return { portfolio: false, reason: 'Es un PDF, no una web: aquí se analiza la web del portfolio. Pon su dirección.' };
+  if (/no es una p[aá]gina/i.test(reason)) return { portfolio: false, reason: 'Esa dirección no es una página web. Pon la de la web del portfolio.' };
+  if (/ENOTFOUND|EAI_AGAIN|NAME_NOT_RESOLVED/i.test(reason)) return { portfolio: false, reason: 'No se encuentra esa dirección: revisa que esté bien escrita.' };
+  return { portfolio: false, reason: 'No se ha podido abrir la web (no contesta o tarda demasiado). Prueba otra vez en un momento.' };
 }

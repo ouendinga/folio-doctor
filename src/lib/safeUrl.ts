@@ -83,7 +83,8 @@ export function checkUrlShape(raw: string): URL {
 // "tuportafolio.dev" → "https://tuportafolio.dev"
 export function normalizeTargetUrl(input: string): URL {
   let s = String(input || '').trim();
-  if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+  // Sin esquema se supone https; con otro esquema (ftp://, file://) se deja para que checkUrlShape lo rechace.
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = `https://${s}`;
   return checkUrlShape(s);
 }
 

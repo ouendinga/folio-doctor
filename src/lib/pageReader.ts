@@ -58,6 +58,39 @@ function assetUrls(html: string, baseUrl: string): string[] {
   return [...out].sort();
 }
 
+export function declaredProfiles(html: string, baseUrl: string): string[] {
+  const out: string[] = [];
+  const add = (raw: unknown) => {
+    if (typeof raw !== 'string') return;
+    try {
+      const u = new URL(decodeEntities(raw.trim()), baseUrl);
+      if (u.protocol === 'https:' || u.protocol === 'http:') out.push(u.toString());
+    } catch {
+      /* dirección rota: no cuenta */
+    }
+  };
+  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const walk = (o: unknown): void => {
+        if (Array.isArray(o)) return o.forEach(walk);
+        if (!o || typeof o !== 'object') return;
+        const r = o as Record<string, unknown>;
+        if (r.sameAs) ([] as unknown[]).concat(r.sameAs).forEach(add);
+        Object.values(r).forEach(walk);
+      };
+      walk(JSON.parse(m[1]));
+    } catch {
+      /* JSON-LD roto: se ignora */
+    }
+  }
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    if (!/\brel\s*=\s*["']?[^"'>]*\bme\b/i.test(m[0])) continue;
+    const h = /\bhref\s*=\s*("([^"]*)"|'([^']*)')/i.exec(m[0]);
+    add(h?.[2] ?? h?.[3]);
+  }
+  return [...new Set(out)];
+}
+
 // HTML → texto legible y enlaces. Puro: se prueba con `node --test`.
 export function htmlToPage(html: string, baseUrl: string): PageContent {
   const assets = assetUrls(html.replace(/<!--[\s\S]*?-->/g, ''), baseUrl);
@@ -89,6 +122,10 @@ export function htmlToPage(html: string, baseUrl: string): PageContent {
     links.push({ url, text });
   }
 
+  // Perfiles declarados aparte del texto: JSON-LD («sameAs») y <link rel="me">. Muchas webs ponen así su
+  // GitHub y su LinkedIn, y el icono enlazado a veces lo pinta JavaScript.
+  for (const url of declaredProfiles(html, baseUrl)) if (!links.some((l) => l.url === url)) links.push({ url, text: '' });
+
   const body = /<body\b[^>]*>([\s\S]*)<\/body>/i.exec(clean)?.[1] ?? clean;
   const text = decodeEntities(body.replace(BLOCK, '\n').replace(/<[^>]+>/g, ' '))
     .split('\n')
@@ -109,6 +146,7 @@ export interface PageRead extends PageContent {
   via: 'html' | 'navegador' | 'ninguno';
   ok: boolean; // se pudo leer algo con sustancia
   reason?: string;
+  status?: number; // código HTTP de la página (el del navegador si se leyó con él)
   etag?: string;
   lastModified?: string;
   // Solo si se leyó con navegador: el texto del HTML sin pintar. El del navegador
@@ -125,8 +163,10 @@ export async function readPage(url: string): Promise<PageRead> {
   let fromHtml: PageContent | null = null;
   let reason: string | undefined;
   let validators: { etag?: string; lastModified?: string } = {};
+  let status: number | undefined;
   try {
     const res = await safeGet(url, { maxBytes: 2_000_000, timeoutMs: 10_000 });
+    status = res.status;
     if (res.status >= 400) reason = `La web respondió ${res.status}`;
     else if (!/html|xml|text\/plain/i.test(res.contentType)) reason = `No es una página (${res.contentType || 'sin tipo'})`;
     else {
@@ -137,23 +177,52 @@ export async function readPage(url: string): Promise<PageRead> {
     reason = e instanceof Error ? e.message : 'No se pudo descargar la página';
   }
 
-  if (fromHtml && fromHtml.text.length >= THIN) return { ...fromHtml, ...validators, via: 'html', ok: true };
+  if (fromHtml && fromHtml.text.length >= THIN) return { ...fromHtml, ...validators, status, via: 'html', ok: true };
 
-  // SPA o error: probar con navegador si lo hay (en el VPS sí; sin él, se dice).
+  // Una página que no existe no se abre con el navegador: su 404 «bonita» (con menú y pie) parecería un
+  // portfolio y se analizaría (07-12-2026).
+  if (status === 404 || status === 410) return { text: '', links: [], title: null, description: null, via: 'ninguno', ok: false, status, reason };
+
+  // SPA, protección contra robots o error: probar con navegador si lo hay (en el VPS sí; sin él, se dice).
   const { readPageInBrowser } = await import('./scraper.ts');
   const fromBrowser = await readPageInBrowser(url);
-  if (fromBrowser && fromBrowser.text.length >= THIN) {
-    return { ...fromBrowser, title: fromHtml?.title ?? null, description: fromHtml?.description ?? null, assets: fromHtml?.assets, ...validators, htmlText: fromHtml?.text ?? '', via: 'navegador', ok: true };
+  // Lo del navegador vale aunque sea poco si es más que lo del HTML: una web que casi solo tiene iconos
+  // (rajxryan.vercel.app: 128 caracteres y 15 enlaces, entre ellos GitHub y LinkedIn) o que el HTML no
+  // deja leer (certificado incompleto, demasiadas redirecciones). Antes se tiraba por no llegar a 200.
+  if (fromBrowser && fromBrowser.status < 400) {
+    const htmlChars = fromHtml?.text.length ?? 0;
+    const better =
+      fromBrowser.text.length >= THIN || fromBrowser.text.length > htmlChars || fromBrowser.links.length > (fromHtml?.links.length ?? 0);
+    if (better && (fromBrowser.text.length > 0 || fromBrowser.links.length > 0)) {
+      const { status: browserStatus, ...read } = fromBrowser;
+      return {
+        ...read,
+        title: fromHtml?.title ?? null,
+        description: fromHtml?.description ?? null,
+        assets: fromHtml?.assets,
+        ...validators,
+        status: browserStatus,
+        htmlText: fromHtml?.text ?? '',
+        via: 'navegador',
+        ok: true,
+        reason: fromBrowser.text.length < THIN ? 'La web casi no tiene texto: se ha leído lo que hay.' : undefined,
+      };
+    }
+  }
+  if (fromBrowser && fromBrowser.status >= 400) {
+    status = fromBrowser.status;
+    reason = `La web respondió ${status}`;
   }
 
   if (fromHtml) {
     return {
       ...fromHtml,
       ...validators,
+      status,
       via: 'html',
       ok: fromHtml.text.length > 0 || !!fromHtml.description,
-      reason: 'La página se pinta con JavaScript y aquí no hay navegador: solo se ha podido leer una parte.',
+      reason: 'La página se pinta con JavaScript y no se ha podido abrir con el navegador: solo se ha leído una parte.',
     };
   }
-  return { text: '', links: [], title: null, description: null, via: 'ninguno', ok: false, reason };
+  return { text: '', links: [], title: null, description: null, via: 'ninguno', ok: false, status, reason };
 }

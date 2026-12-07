@@ -19,6 +19,10 @@ test('SSRF: forma de la dirección', () => {
   assert.throws(() => checkUrlShape('https://ejemplo.com:22/'), UnsafeUrlError);
   assert.throws(() => checkUrlShape('https://user:pass@ejemplo.com/'), UnsafeUrlError);
   assert.equal(normalizeTargetUrl('anaperez.dev').toString(), 'https://anaperez.dev/');
+  // Otro esquema no se convierte en «https://ftp//…» (pasaba hasta el 07-12-2026): se rechaza con su motivo.
+  assert.throws(() => normalizeTargetUrl('ftp://anaperez.dev'), /http o https/);
+  assert.throws(() => normalizeTargetUrl('file:///etc/passwd'), /http o https/);
+  assert.equal(normalizeTargetUrl('  HTTPS://AnaPerez.dev  ').toString(), 'https://anaperez.dev/');
 });
 
 test('SSRF: el lookup de la conexión rechaza nombres que resuelven a privadas', async () => {
@@ -63,4 +67,17 @@ test('HTML a enlaces: relativos resueltos, mailto intacto, texto o título', () 
 test('entidades', () => {
   assert.equal(decodeEntities('Dise&ntilde;o &amp; c&#243;digo &#x2014; 5&euro;'), 'Diseño & código — 5€');
   assert.equal(decodeEntities('&desconocida;'), '&desconocida;');
+});
+
+test('GitHub y LinkedIn declarados en JSON-LD (sameAs) o en <link rel="me"> cuentan como enlaces', () => {
+  // Muchas webs los declaran así además de (o en vez de) un icono enlazado.
+  const html = `<html><head><title>Ana</title>
+    <link rel="me" href="https://github.com/anaperez">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Ana Pérez","sameAs":["https://www.linkedin.com/in/anaperez","https://x.com/anaperez"]}</script>
+    </head><body><p>Hola, soy Ana.</p></body></html>`;
+  const urls = htmlToPage(html, 'https://anaperez.dev/').links.map((l) => l.url);
+  assert.ok(urls.includes('https://github.com/anaperez'), urls.join(' '));
+  assert.ok(urls.includes('https://www.linkedin.com/in/anaperez'), urls.join(' '));
+  // Un JSON-LD roto no rompe la lectura.
+  assert.doesNotThrow(() => htmlToPage('<script type="application/ld+json">{roto</script><p>x</p>', 'https://a.example/'));
 });

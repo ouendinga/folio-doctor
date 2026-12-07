@@ -95,7 +95,7 @@ export function ProfileTab({ profile }: { profile: ProfileReport }) {
         <div className="evidence-list">
           <Evidence label="Nombre" {...inferred.name} />
           <Evidence label="Rol" {...inferred.role} />
-          <Evidence label="Experiencia" value={years != null ? `${years} año${years === 1 ? '' : 's'}` : null} evidence={inferred.years.evidence} source={inferred.years.source} />
+          <Evidence label="Experiencia" value={years != null ? (years === 0 ? 'menos de 1 año' : `${years} año${years === 1 ? '' : 's'}`) : null} evidence={inferred.years.evidence} source={inferred.years.source} />
           <Evidence label="Ciudad" {...inferred.city} />
           <Evidence
             label="Inglés"

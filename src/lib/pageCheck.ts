@@ -4,7 +4,7 @@
 // Solo en memoria, y nada de lo leído se guarda.
 
 import { readPage, type PageRead } from './pageReader.ts';
-import { checkAddress, checkPortfolio, type PortfolioVerdict } from './portfolioCheck.ts';
+import { checkAddress, checkPortfolio, unreadableVerdict, type PortfolioVerdict } from './portfolioCheck.ts';
 import { fingerprintOf } from './fingerprint.ts';
 
 export interface Checked {
@@ -29,7 +29,8 @@ async function read(url: string): Promise<Checked> {
   const byAddress = checkAddress(url);
   if (byAddress) return { verdict: byAddress, fingerprint: null, page: null };
   const page = await readPage(url);
-  const verdict = checkPortfolio({ url, text: page.text, title: page.title, description: page.description, links: page.links });
+  // Lo que no se pudo leer no se analiza (404, caída, PDF…): se dice por qué.
+  const verdict = unreadableVerdict(page) ?? checkPortfolio({ url, text: page.text, title: page.title, description: page.description, links: page.links });
   // Sin lectura útil no hay huella: se deja pasar (ante la duda) pero sin memoria.
   const fingerprint = page.ok ? fingerprintOf({ text: page.via === 'navegador' ? (page.htmlText ?? '') : page.text, links: page.links, assets: page.assets }) : null;
   return { verdict, fingerprint, page };

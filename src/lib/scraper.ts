@@ -32,17 +32,25 @@ async function blockPrivateRequests(page: Page) {
 
 // Lectura ligera con navegador (texto y enlaces), para el perfil cuando la web
 // se pinta con JavaScript. null si aquí no hay navegador.
-export async function readPageInBrowser(targetUrl: string): Promise<{ text: string; links: { url: string; text: string }[] } | null> {
+type BrowserRead = { text: string; links: { url: string; text: string }[]; status: number };
+
+export async function readPageInBrowser(targetUrl: string): Promise<BrowserRead | null> {
   const release = await browserSlots.acquire(SLOT_WAIT_MS);
   if (!release) return null;
   try {
-    return await readInBrowser(targetUrl);
+    // Un corte de red momentáneo (ERR_NETWORK_CHANGED, conexión reiniciada) no debe dejar la web sin leer.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const r = await readInBrowser(targetUrl);
+      if (r !== 'retry') return r;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    return null;
   } finally {
     release();
   }
 }
 
-async function readInBrowser(targetUrl: string): Promise<{ text: string; links: { url: string; text: string }[] } | null> {
+async function readInBrowser(targetUrl: string): Promise<BrowserRead | null | 'retry'> {
   let playwright;
   try {
     playwright = await import('playwright');
@@ -55,14 +63,46 @@ async function readInBrowser(targetUrl: string): Promise<{ text: string; links: 
     browser = await playwright.chromium.launch({ headless: true, ...KEEP_ON_SIGNALS });
     const page = await browser.newPage();
     await blockPrivateRequests(page);
-    await page.goto(targetUrl, { waitUntil: 'load', timeout: 20000 });
-    await page.waitForTimeout(1500);
-    return await page.evaluate(() => ({
-      text: document.body?.innerText || '',
-      links: Array.from(document.querySelectorAll('a')).map((a) => ({ url: a.href, text: (a.innerText || a.title || '').trim() })),
-    }));
-  } catch {
-    return null;
+    const res = await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    // Las webs que se pintan con JavaScript tardan: se espera a que haya texto (8 s como mucho; antes,
+    // 1,5 s fijos y jacekjeznach.com salía con 280 caracteres).
+    await page.waitForFunction(() => (document.body?.innerText.length ?? 0) >= 200, undefined, { timeout: 8000 }).catch(() => undefined);
+    // Hasta el pie, que es donde suelen estar GitHub, LinkedIn y el correo; algunas webs lo pintan al llegar.
+    await page
+      .evaluate(async () => {
+        for (let y = 0; y < Math.min(document.body.scrollHeight, 20000); y += 900) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        window.scrollTo(0, document.body.scrollHeight);
+      })
+      .catch(() => undefined);
+    await page.waitForTimeout(800);
+    const read = await page.evaluate(() => {
+      const links = Array.from(document.querySelectorAll('a')).map((a) => ({ url: a.href, text: (a.innerText || a.getAttribute('aria-label') || a.title || '').trim() }));
+      // Perfiles declarados aparte (JSON-LD «sameAs» y <link rel="me">), como en htmlToPage.
+      const declared: string[] = [];
+      for (const s of Array.from(document.querySelectorAll('script[type="application/ld+json"]'))) {
+        try {
+          const walk = (o: unknown): void => {
+            if (Array.isArray(o)) return o.forEach(walk);
+            if (!o || typeof o !== 'object') return;
+            const r = o as Record<string, unknown>;
+            if (r.sameAs) declared.push(...([] as unknown[]).concat(r.sameAs).filter((x): x is string => typeof x === 'string'));
+            Object.values(r).forEach(walk);
+          };
+          walk(JSON.parse(s.textContent || ''));
+        } catch {
+          /* JSON-LD roto */
+        }
+      }
+      for (const l of Array.from(document.querySelectorAll('link[rel~="me"]'))) declared.push((l as HTMLLinkElement).href);
+      for (const url of declared) if (/^https?:/i.test(url) && !links.some((l) => l.url === url)) links.push({ url, text: '' });
+      return { text: document.body?.innerText || '', links };
+    });
+    return { ...read, status: res?.status() ?? 200 };
+  } catch (e) {
+    return /net::ERR_(NETWORK_CHANGED|CONNECTION_RESET|CONNECTION_CLOSED|NETWORK_IO_SUSPENDED|INTERNET_DISCONNECTED)/.test(String(e)) ? 'retry' : null;
   } finally {
     await browser?.close().catch(() => undefined);
   }
