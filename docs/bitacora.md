@@ -1,5 +1,17 @@
 # Bitácora
 
+## 2026-12-08 · Vercel borrado y portada sin scroll de sobra
+
+- **Vercel**: lo borró Álvaro. Comprobado: no está en la lista de proyectos, `folio-doctor.vercel.app` da 404
+  y el dominio sigue en el VPS (200). Fuera `--volver-a-vercel` de `deploy/desplegar` (y el CNAME de Vercel);
+  el paso «si el DNS no apunta al VPS, probar en sslip.io y cambiarlo» se queda. Fuera `public/vercel.svg`
+  (de la plantilla, sin uso) y el `.vercel/` local.
+- **Portada**: la página medía 1004 px en cualquier ventana, con 176 px vacíos entre los pasos y el pie
+  (margen del bloque, relleno de `main` y margen del pie sumados). A 1811×955 hacía 49 px de scroll para
+  nada. Ahora cabecera, contenido y pie van en columna a todo el alto (`100dvh`), el pie queda al fondo y la
+  portada se centra en el hueco. Sin scroll a 1811×955, 1920×960 y 1280×900; en portátil pequeño y móvil el
+  pie va justo después de los pasos. Lo vigila el e2e («portada sin hueco ni scroll de sobra»).
+
 ## 2026-12-07 · Banco de pruebas con webs reales: filtro, lectura y datos
 
 - **`scripts/probar-portfolios.mts`**: pasa una lista de webs por el mismo camino que la app (filtro →

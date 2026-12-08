@@ -235,6 +235,37 @@ test('una web que no es un portfolio enseña el motivo y no analiza nada', async
   await page.close();
 });
 
+// La portada no deja hueco muerto antes del pie: si cabe en la ventana, no hay
+// scroll (Álvaro, 08-12-2026: a 1811×955 sobraban 49 px, todo hueco vacío), y
+// si no cabe, el pie va justo después de los pasos.
+for (const vp of [
+  { name: '1811x955', width: 1811, height: 955, fits: true },
+  { name: '1920x960', width: 1920, height: 960, fits: true },
+  { name: 'escritorio', width: 1280, height: 900, fits: true },
+  { name: 'portatil', width: 1366, height: 657, fits: false },
+  { name: 'movil', width: 360, height: 780, fits: false },
+]) {
+  test(`portada sin hueco ni scroll de sobra en ${vp.name}`, async () => {
+    const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+    await mockBasics(page, 1);
+    await page.goto(BASE);
+    await page.getByText('1 portfolio analizado', { exact: true }).waitFor();
+    const m = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollHeight,
+      steps: document.querySelector('.hero-steps')!.getBoundingClientRect().bottom,
+      footer: document.querySelector('footer')!.getBoundingClientRect(),
+    }));
+    if (vp.fits) {
+      assert.ok(m.scroll <= vp.height, `${vp.name}: la portada cabe y aun así hay ${m.scroll - vp.height} px de scroll`);
+      assert.ok(Math.abs(m.footer.bottom - vp.height) <= 1, `${vp.name}: el pie no está al fondo (${Math.round(m.footer.bottom)} de ${vp.height})`);
+    }
+    const gap = m.footer.top - m.steps;
+    assert.ok(vp.fits || gap <= 72, `${vp.name}: ${Math.round(gap)} px vacíos entre los pasos y el pie`);
+    await page.screenshot({ path: new URL(`portada-${vp.name}.png`, OUT).pathname });
+    await page.close();
+  });
+}
+
 // Informe reaprovechado: la línea de fecha, la evolución y el botón «Volver a analizar».
 for (const vp of VIEWPORTS) {
   test(`informe reaprovechado en ${vp.name}: fecha, evolución y botón con espera`, async () => {

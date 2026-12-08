@@ -43,7 +43,12 @@ body {
   background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
   color: var(--text-primary);
   font-family: var(--font-family);
+  /* Cabecera, contenido y pie en columna: el pie queda al fondo de la ventana sin
+     sumar huecos, así la portada no hace scroll si cabe (08-12-2026). */
   min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   line-height: 1.5;
   overflow-x: hidden;
 }
@@ -95,15 +100,21 @@ header {
 }
 
 main {
+  flex: 1 0 auto;
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding: 3rem 2rem;
 }
 
-/* Landing Section */
+/* Landing Section: centrada en el alto que quede entre cabecera y pie. */
+main:has(> .hero) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .hero {
   text-align: center;
-  margin-bottom: 4rem;
 }
 
 .hero h1 {
@@ -561,7 +572,6 @@ footer {
   text-align: center;
   color: var(--text-muted);
   font-size: 0.875rem;
-  margin-top: 4rem;
 }
 
 footer a {
