@@ -9,15 +9,14 @@
 #      repo. Van de este portátil a Coolify sin pasar por la pantalla; Coolify no las vuelve a enseñar.
 #   4. Despliega. Coolify hace el relevo: el contenedor nuevo arranca, pasa la salud y solo entonces quita el viejo.
 #
-# El TRASLADO desde Vercel (la primera vez, mientras el DNS apunte a Vercel) va en dos pasos:
+# Si el DNS NO apunta al VPS (se usó para el traslado desde Vercel el 01-12-2026; Vercel se borró el 08-12), va
+# en dos pasos:
 #   a) se publica solo en http://foliodoctor.<IP>.sslip.io y se prueba ahí con un análisis de verdad: tiene que
-#      abrir el navegador (`scraperRan: true`), que es justo lo que en Vercel no funcionaba;
-#   b) solo si pasa: el DNS cambia de Vercel al VPS (registro A, nube gris), se pone el dominio bueno y se espera
-#      a que https://foliodoctor.alvarosolis.dev/api/health dé 200 con certificado válido.
-#   Vercel no se toca: atiende a quien aún tenga el DNS viejo en caché y es la vuelta atrás.
+#      abrir el navegador (`scraperRan: true`);
+#   b) solo si pasa: el DNS pasa al VPS (registro A, nube gris), se pone el dominio bueno y se espera a que
+#      https://foliodoctor.alvarosolis.dev/api/health dé 200 con certificado válido.
 #
-#   deploy/desplegar                  despliega (o hace el traslado si toca)
-#   deploy/desplegar --volver-a-vercel  pone otra vez el CNAME de Vercel (la vuelta atrás; no borra nada del VPS)
+#   deploy/desplegar                  despliega (y pone el DNS en el VPS si no lo está)
 #
 # Necesita: Docker aquí y `ssh multica`. El túnel a Coolify lo abre el propio script si no lo hay.
 set -euo pipefail
@@ -30,7 +29,6 @@ ZONA=alvarosolis.dev
 IP=167.235.244.168
 SSLIP="foliodoctor.$IP.sslip.io"
 REGISTRO=127.0.0.1:5000/foliodoctor
-VERCEL_CNAME=cname.vercel-dns.com
 SECRETO="$HOME/projects/bin/secreto"
 
 TMP="$(mktemp -d)"; chmod 700 "$TMP"
@@ -60,11 +58,11 @@ tunel() {
 }
 api() { curl -s -H @"$TMP/auth" -H "Accept: application/json" -H "Content-Type: application/json" "$@"; }
 
-# DNS en Cloudflare. «estado» dice a dónde apunta; «vps» y «vercel» lo cambian. Sin imprimir el token.
+# DNS en Cloudflare. «estado» dice a dónde apunta; «vps» lo pone en el VPS. Sin imprimir el token.
 dns() {
-  python3 - "$TMP/cf" "$1" "$DOMINIO" "$ZONA" "$IP" "$VERCEL_CNAME" <<'PY'
+  python3 - "$TMP/cf" "$1" "$DOMINIO" "$ZONA" "$IP" <<'PY'
 import json, sys, urllib.request
-tok, accion, nombre, zona, ip, cname = open(sys.argv[1]).read().strip(), *sys.argv[2:]
+tok, accion, nombre, zona, ip = open(sys.argv[1]).read().strip(), *sys.argv[2:]
 def cf(method, path, body=None):
     req = urllib.request.Request("https://api.cloudflare.com/client/v4" + path, method=method,
         data=json.dumps(body).encode() if body else None,
@@ -74,8 +72,8 @@ z = cf("GET", f"/zones?name={zona}")["result"][0]["id"]
 recs = cf("GET", f"/zones/{z}/dns_records?name={nombre}")["result"]
 if accion == "estado":
     print(" ".join(f"{r['type']}:{r['content']}" for r in recs) or "ninguno"); sys.exit()
-nuevo = ({"type": "A", "content": ip, "comment": "FolioDoctor en el VPS (Coolify), nube gris"} if accion == "vps"
-         else {"type": "CNAME", "content": cname, "comment": "FolioDoctor en Vercel"})
+if accion != "vps": sys.exit(f"dns: acción desconocida «{accion}»")
+nuevo = {"type": "A", "content": ip, "comment": "FolioDoctor en el VPS (Coolify), nube gris"}
 nuevo.update({"name": nombre, "proxied": False, "ttl": 60})
 if len(recs) == 1:
     # PUT sobre el mismo registro: cambia de tipo de una vez, sin un hueco en que el nombre no exista.
@@ -86,12 +84,6 @@ else:
 print(f"DNS: {r['name']} → {r['type']} {r['content']} (nube gris, TTL 60 s)")
 PY
 }
-
-if [[ "${1:-}" == "--volver-a-vercel" ]]; then
-  dns vercel
-  echo "Hecho. Vercel vuelve a atender en cuanto caduque la caché del DNS (60 s). El VPS sigue montado."
-  exit 0
-fi
 
 # ── 1. Imagen ────────────────────────────────────────────────────────────────────────────────────
 cd "$REPO"
@@ -126,7 +118,7 @@ echo "Imagen $T en el registro del VPS."
 tunel
 APUNTA=$(dns estado)
 TRASLADO=""; [[ "$APUNTA" == "A:$IP" ]] || TRASLADO=1
-[[ -n "$TRASLADO" ]] && echo "El DNS apunta a «$APUNTA»: toca el traslado (primero se prueba en $SSLIP)."
+[[ -n "$TRASLADO" ]] && echo "El DNS apunta a «$APUNTA», no al VPS: primero se prueba en $SSLIP y luego se cambia."
 
 PROJ=$(api "$API/projects" | python3 -c "
 import json,sys
@@ -141,8 +133,8 @@ APP=$(api "$API/applications" | python3 -c "
 import json,sys
 print(next((a['uuid'] for a in json.load(sys.stdin) if a.get('name')=='foliodoctor'), ''))")
 
-# Mientras dure el traslado, solo la dirección de prueba: si el dominio bueno entrara ya, Traefik pediría el
-# certificado con el DNS aún en Vercel y fallaría.
+# Mientras el DNS no apunte al VPS, solo la dirección de prueba: si el dominio bueno entrara ya, Traefik pediría
+# el certificado sin que el dominio llegue aquí y fallaría.
 if [[ -n "$TRASLADO" ]]; then DOMINIOS="http://$SSLIP"; else DOMINIOS="https://$DOMINIO"; fi
 
 # Salud cada 2 s y enfermo a los 3 fallos: en el relevo, el contenedor viejo pone su salud en 503 y Traefik

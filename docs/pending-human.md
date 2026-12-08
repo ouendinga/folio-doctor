@@ -27,9 +27,9 @@ Lo que Claude no puede hacer solo: claves, paneles y decisiones de producto.
 
 - [x] **Decidido: al VPS con Coolify.** Álvaro, 01-12-2026: «súbelo y llévalo
   al VPS con Coolify». Hecho ese día con `deploy/desplegar` (bitácora).
-- [ ] **Quitar FolioDoctor de Vercel** cuando el VPS lleve una semana sin
-  sustos (hacia el 08-12): primero el dominio del proyecto de Vercel, luego el
-  proyecto. Hasta entonces es la vuelta atrás (`deploy/desplegar --volver-a-vercel`).
+- [x] **Quitar FolioDoctor de Vercel**: lo borró Álvaro el 08-12-2026. Comprobado
+  ese día: no está en la lista de proyectos, `folio-doctor.vercel.app` da 404 y
+  el dominio sigue en el VPS. Quitado `--volver-a-vercel` de `deploy/desplegar`.
 
 ## Ya apuntado de antes
 

@@ -172,8 +172,7 @@ Chromium dentro de la imagen. En Vercel el navegador no arrancaba y el análisis
 de la web salía cojo.
 
 ```bash
-deploy/desplegar                  # desde main limpio y empujado; se puede repetir
-deploy/desplegar --volver-a-vercel  # vuelta atrás: el DNS otra vez a Vercel
+deploy/desplegar   # desde main limpio y empujado; se puede repetir
 ```
 
 **CI/CD.** Cada subida pasa la CI de GitHub (`.github/workflows/ci.yml`: lint,
@@ -204,8 +203,8 @@ cada relevo. En local, en `./.data` (`FOLIO_DATA_DIR` lo cambia).
 - **Medido en local el 01-12:** un análisis completo de alvarosolis.dev tarda
   23 s (22 enlaces, 4 botones, capturas y consola), y el contenedor se queda
   en 150 MB. La imagen ocupa 904 MB.
-- **Vercel sigue montado** como vuelta atrás. No se borra hasta que el VPS
-  lleve días sirviendo sin sustos.
+- **Vercel, borrado el 08-12-2026** tras una semana del VPS sin sustos. La
+  vuelta atrás es la versión anterior, que se queda en el VPS.
 
 Si el navegador no arranca, las pruebas de interacción salen «sin comprobar» y
 la nota de la web no resta lo que no se miró. Si PageSpeed no responde,
