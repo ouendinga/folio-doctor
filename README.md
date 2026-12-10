@@ -278,3 +278,5 @@ atribución (`NOTICE.md`). En resumen:
   (`src/data/market/LICENCIAS.md`).
 
 Para proponer cambios: `CONTRIBUTING.md`. Fallos e ideas, en las *issues* del repositorio.
+
+Ideas del buzón de Jarvis (reels y notas de Álvaro para aplicar al implementar): [docs/ideas-del-buzon.md](docs/ideas-del-buzon.md)
