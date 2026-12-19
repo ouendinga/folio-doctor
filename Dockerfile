@@ -1,19 +1,19 @@
 # FolioDoctor en el VPS (Coolify). Next en modo standalone y Chromium dentro: es
 # lo que en Vercel no arrancaba. Debian y no Alpine porque Playwright solo trae
 # Chromium para glibc. Versión de Node fijada. Despliegue: README, «Despliegue».
-FROM node:22.23.4-bookworm-slim AS deps
+FROM node:22.23.5-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-FROM node:22.23.4-bookworm-slim AS build
+FROM node:22.23.5-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT=standalone
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:22.23.4-bookworm-slim AS run
+FROM node:22.23.5-bookworm-slim AS run
 WORKDIR /app
 # NEXT_MANUAL_SIG_HANDLE: el apagado lo lleva src/lib/lifecycle.ts (relevo sin
 # cortar análisis a medias).
