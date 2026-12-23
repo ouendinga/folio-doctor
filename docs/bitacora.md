@@ -1,5 +1,13 @@
 # Bitácora
 
+## 2026-12-23 · Autohacking F1: Next 16.2.9 → 16.4.6
+
+- El barrido de dependencias (`custos/docs/hallazgos/f1-dependencias-y-codigo.md`) dio críticas de ejecución remota
+  en Next (optimizador de imágenes, `use cache`). `next` a 16.4.6 (más de 7 días, pasado por `auditar-dep`; arrastra
+  `sharp` 0.35.6) y `overrides` fijos de `source-map-js` 1.2.4 y `baseline-browser-mapping` 2.11.44.
+- `npm audit --omit=dev`: **0**. Lint, pruebas y `next build` en verde.
+- **Sin publicar:** es pública en el VPS; `deploy/desplegar` con el sí de Álvaro.
+
 ## 2026-12-08 · Vercel borrado y portada sin scroll de sobra
 
 - **Vercel**: lo borró Álvaro. Comprobado: no está en la lista de proyectos, `folio-doctor.vercel.app` da 404
