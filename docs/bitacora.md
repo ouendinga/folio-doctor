@@ -1,5 +1,17 @@
 # Bitácora
 
+## 2026-12-24 · Autohacking F2: CSP, nosniff y Referrer-Policy
+
+- custos F2 (hallazgo 2) vio la web sin CSP, sin `X-Content-Type-Options` y sin `Referrer-Policy`. Ahora las pone
+  `next.config.ts` para todas las rutas, junto al HSTS que ya iba. La CSP solo deja pasar lo de nuestro origen: las
+  capturas del informe como `data:` y las descargas como `blob:`. Bloquea plugins, marcos ajenos y cambios de `base`.
+  Lleva `'unsafe-inline'` en los scripts porque Next hidrata con scripts en línea. `'unsafe-eval'` solo va en
+  desarrollo.
+- Pruebas: `tests/cabeceras.test.ts`, en rojo antes del cambio. El e2e ya falla si la CSP bloquea algo: Chrome lo avisa
+  por consola y se comprobó que lo detecta. `CHROMIUM_PATH` sirve para usar un Chromium ya instalado. 103 pruebas y
+  13 e2e en verde contra `next build` + `next start`.
+- **Sin publicar:** va junto a Next 16.4.6, con `deploy/desplegar` cuando Álvaro dé el sí.
+
 ## 2026-12-23 · Autohacking F1: Next 16.2.9 → 16.4.6
 
 - El barrido de dependencias (`custos/docs/hallazgos/f1-dependencias-y-codigo.md`) dio críticas de ejecución remota

@@ -25,7 +25,8 @@ fs.mkdirSync(OUT, { recursive: true });
 
 let browser: Browser;
 before(async () => {
-  browser = await chromium.launch();
+  // CHROMIUM_PATH: para usar un Chromium ya instalado si falta el de esta versión de Playwright.
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 });
 after(async () => {
   await browser?.close();
@@ -65,6 +66,8 @@ for (const vp of VIEWPORTS) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    // Lo que bloquee la CSP también es un fallo (custos F2): Chrome lo avisa por consola.
+    page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) errors.push(m.text()); });
     let sentWeb: Record<string, unknown> | null = null;
     let sentProfile: Record<string, unknown> | null = null;
     await mockBasics(page);
