@@ -1,5 +1,10 @@
 # Bitácora
 
+## 2026-12-24 — Publicado (autohacking, con su sí)
+
+- 6a81ecb (F1 + cabeceras de F2) con `deploy/desplegar`: CI en verde, salud y páginas 200.
+- En Chromium contra producción a 360 px: llega la CSP y no hay ninguna violación.
+
 ## 2026-12-24 · Autohacking F2: CSP, nosniff y Referrer-Policy
 
 - custos F2 (hallazgo 2) vio la web sin CSP, sin `X-Content-Type-Options` y sin `Referrer-Policy`. Ahora las pone
